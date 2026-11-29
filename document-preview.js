@@ -101,35 +101,43 @@ function renderLivePreview(){
  const includeOrganoleptic=$("#docsIncludeOrganoleptic",form)?.checked===true;
  const kinds=selectedDocumentKinds();
  const available=[...kinds,...(includeOrganoleptic?["ORGANOLEPTIC"]:[])];
- const kind=available.includes(currentKind)?currentKind:(available[0]||"");
- if(kindSelect){kindSelect.value=kind;Array.from(kindSelect.options).forEach(option=>{option.disabled=!available.includes(option.value)});}
+ const modes=available.length?[...available,"ALL"]:[];
+ const mode=modes.includes(currentKind)?currentKind:(available[0]||"");
+ const orderedKinds=["BAST","SJ","ORGANOLEPTIC"].filter(kind=>available.includes(kind));
+ const visibleKinds=mode==="ALL"?orderedKinds:mode?[mode]:[];
+ const entries=recipients.flatMap(recipient=>visibleKinds.map(kind=>({recipient,kind,key:String(recipient.id)+":"+kind})));
+ if(kindSelect){kindSelect.value=mode;Array.from(kindSelect.options).forEach(option=>{option.disabled=!modes.includes(option.value)});}
  for(const button of getModal().querySelectorAll("[data-preview-kind]")){
-  button.disabled=!available.includes(button.dataset.previewKind);
-  button.setAttribute("aria-pressed",String(button.dataset.previewKind===kind && !button.disabled));
+  button.disabled=!modes.includes(button.dataset.previewKind);
+  button.setAttribute("aria-pressed",String(button.dataset.previewKind===mode && !button.disabled));
  }
  const distribution=readDistributionForm();
  const date=distribution.tanggal||today();
- const hasPreview=recipients.length>0&&!!kind&&contextReady();
+ const hasPreview=entries.length>0&&contextReady();
  if(hasPreview)loadNumbers(date);
  const existing=new Map((numberContext?.existing||[]).map(doc=>[doc.jenis+":"+String(doc.recipient_id||doc.snapshot_json?.penerima?.id),doc]));
  let next=Math.max(0,...(numberContext?.counters||[]).filter(row=>row.locked).map(row=>Number(row.next_number)));
  const month=["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"][Number(date.slice(5,7))-1];
  const previewStatus=$("#docsPreviewNumberStatus",getModal());
- const waiting=recipients.length>0&&!!kind&&(!contextReady()||hasPreview&&!numberContext&&!numberError);
+ const waiting=entries.length>0&&(!contextReady()||hasPreview&&!numberContext&&!numberError);
  pages.setAttribute("aria-busy",String(waiting));
  if(previewStatus)previewStatus.textContent=!hasPreview?"":numberError
   ?"Nomor belum bisa dimuat."
   :waiting?"Memuat nomor surat…":contextLocked()?"Distribusi terkunci · dokumen terbit memakai arsip.":"Nomor pratinjau bersifat perkiraan.";
  const retry=$("#docsPreviewRetry",modal);if(retry)retry.hidden=!hasPreview||!numberError;
- const previous=pages.children[Number(pages.dataset.current)||0]?.dataset.recipientId;
- const current=Math.max(0,recipients.findIndex(r=>String(r.id)===previous));
+ const oldPage=pages.children[Number(pages.dataset.current)||0];
+ const previous=oldPage?.dataset.recipientId,previousKey=oldPage?.dataset.previewKey;
+ const exact=entries.findIndex(entry=>entry.key===previousKey);
+ const current=exact>=0?exact:Math.max(0,entries.findIndex(entry=>String(entry.recipient.id)===previous));
+ const kindLabel=kind=>({BAST:"BAST",SJ:"Surat Jalan",ORGANOLEPTIC:"Organoleptik"}[kind]||"");
  const pageCount=$("#docsPreviewPageCount",getModal());
- if(pageCount){pageCount.textContent=hasPreview?(current+1)+" dari "+recipients.length+" · "+recipients[current].nama:"";pageCount.title=pageCount.textContent}
- const sameLayout=hasPreview&&pages.children.length===recipients.length&&recipients.every((recipient,index)=>pages.children[index]?.dataset.recipientId===String(recipient.id));
+ if(pageCount){pageCount.textContent=hasPreview?(current+1)+" dari "+entries.length+" · "+entries[current].recipient.nama+(mode==="ALL"?" · "+kindLabel(entries[current].kind):""):"";pageCount.title=pageCount.textContent}
+ const sameLayout=hasPreview&&pages.children.length===entries.length&&entries.every((entry,index)=>pages.children[index]?.dataset.previewKey===entry.key);
  if(!sameLayout&&hasPreview)pages.replaceChildren();
  pages.dataset.current=String(current);
+ pages.dataset.mode=mode;
  getModal().querySelector("[data-page-step='-1']").disabled=!hasPreview||current===0;
- getModal().querySelector("[data-page-step='1']").disabled=!hasPreview||current===recipients.length-1;
+ getModal().querySelector("[data-page-step='1']").disabled=!hasPreview||current===entries.length-1;
  const makeFrame=(title)=>{
   const paper=document.createElement("div");
   paper.className="docs-preview-paper";
@@ -142,7 +150,7 @@ function renderLivePreview(){
   return frame;
  };
  if(!hasPreview){
-  const emptyKey=String(contextReady())+":"+recipients.length+":"+kind;
+  const emptyKey=String(contextReady())+":"+recipients.length+":"+mode;
   if(pages.children.length===1&&pages.firstElementChild.dataset.emptyKey===emptyKey)return;
   pages.replaceChildren();
   const frame=makeFrame("Pratinjau belum tersedia");frame.parentElement.dataset.emptyKey=emptyKey;
@@ -153,10 +161,19 @@ function renderLivePreview(){
  const settings=Array.isArray(getMaster().settings)?(getMaster().settings[0]||{}):(getMaster().settings||{});
  const menu=distribution.menu_items;
  const mealTime=distribution.waktu_makan;
- for(const [index,recipient] of recipients.entries()){
- const frame=sameLayout?pages.children[index].querySelector("iframe"):makeFrame("Pratinjau "+recipient.nama);
- frame.title="Pratinjau "+recipient.nama;
+ // Reserve one estimated sequence per recipient, not per sheet.
+ const sequences=new Map();
+ for(const recipient of recipients){
+  const id=String(recipient.id);
+  const anchor=existing.get("SJ:"+id)?.nomor_lengkap||existing.get("BAST:"+id)?.nomor_lengkap||(numberContext?.organoleptic||[]).find(row=>String(row.recipient_id)===id)?.nomor_lengkap;
+  const anchorSequence=Number(String(anchor||"").split("/")[0]);
+  sequences.set(id,Number.isSafeInteger(anchorSequence)&&anchorSequence>0?anchorSequence:next++);
+ }
+ for(const [index,{recipient,kind,key:previewKey}] of entries.entries()){
+ const frame=sameLayout?pages.children[index].querySelector("iframe"):makeFrame("Pratinjau "+kindLabel(kind)+" · "+recipient.nama);
+ frame.title="Pratinjau "+kindLabel(kind)+" · "+recipient.nama;
  frame.parentElement.dataset.recipient=recipient.nama;frame.parentElement.dataset.recipientId=String(recipient.id);
+ frame.parentElement.dataset.previewKey=previewKey;frame.parentElement.dataset.kind=kind;frame.parentElement.dataset.kindLabel=kindLabel(kind);
  frame.dataset.documentPage="";
  if(index>0)frame.loading="lazy";
  frame.parentElement.classList.add("docs-document-sheet");
@@ -164,9 +181,7 @@ function renderLivePreview(){
  const issueKind=kind==="ORGANOLEPTIC"?"ORG":kind;
  const issued=existing.get(issueKind+":"+String(recipient.id));
  let number=issueKind==="ORG"?(numberContext?.organoleptic||[]).find(row=>String(row.recipient_id)===String(recipient.id))?.nomor_lengkap||"":issued?.nomor_lengkap||"";
- const anchor=existing.get("SJ:"+String(recipient.id))?.nomor_lengkap||existing.get("BAST:"+String(recipient.id))?.nomor_lengkap||(numberContext?.organoleptic||[]).find(row=>String(row.recipient_id)===String(recipient.id))?.nomor_lengkap;
- const anchorSequence=Number(String(anchor||"").split("/")[0]);
-  const sequence=Number.isSafeInteger(anchorSequence)&&anchorSequence>0?anchorSequence:next++;
+ const sequence=sequences.get(String(recipient.id));
  if(!number&&(issueKind==="ORG"||kinds.includes(issueKind))&&month&&settings.kode_sppg&&Number.isSafeInteger(sequence)&&sequence>0){
   number=String(sequence).padStart(3,"0")+"/"+issueKind+"/"+settings.kode_sppg+"/"+month+"/"+date.slice(0,4);
  }
@@ -187,7 +202,7 @@ function renderLivePreview(){
  html=html.replace("</style>","@page{margin:0}html,body{margin:0!important;background:#fff!important}.sheet{margin:0!important;box-shadow:none!important}</style>");
  frame.onload=()=>fitPage(frame);frame.srcdoc=html;
  }
- if(!sameLayout&&current>0)requestAnimationFrame(()=>{if(pages.isConnected&&pages.children[current]?.dataset.recipientId===previous){pages.children[current].scrollIntoView({block:"start",behavior:"instant"});syncPagePosition(current)}});
+ if(!sameLayout&&current>0)requestAnimationFrame(()=>{if(pages.isConnected&&pages.children[current]?.dataset.previewKey===entries[current]?.key){pages.children[current].scrollIntoView({block:"start",behavior:"instant"});syncPagePosition(current)}});
 }
 
 
@@ -205,7 +220,7 @@ function renderLivePreview(){
   const current=Number.isInteger(preferred)&&pages[preferred]?preferred:sameRow?previous:first;
   host.dataset.current=String(current);
   const label=$("#docsPreviewPageCount",getModal());
-  label.textContent=(current+1)+" dari "+pages.length+" · "+pages[current].dataset.recipient;
+  label.textContent=(current+1)+" dari "+pages.length+" · "+pages[current].dataset.recipient+(host.dataset.mode==="ALL"?" · "+pages[current].dataset.kindLabel:"");
   label.title=label.textContent;
   getModal().querySelector("[data-page-step='-1']").disabled=current===0;
   getModal().querySelector("[data-page-step='1']").disabled=current===pages.length-1;
