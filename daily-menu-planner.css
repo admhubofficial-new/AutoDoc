@@ -4,8 +4,6 @@
 .daily-menu-heading h3,.daily-planner h4{margin:0;font-size:15px;font-weight:750;line-height:1.3}
 .daily-menu-symbol{display:grid;place-items:center;flex:none;width:29px;height:29px;border-radius:7px;background:#206a43;color:#fff}
 .daily-menu-symbol svg,.daily-planner header svg{width:23px;height:23px;flex:none}
-.daily-step-number{display:grid;place-items:center;flex:none;width:23px;height:23px;border-radius:50%;background:#328a56;color:#fff;font-size:12px;font-weight:750}
-.daily-menu-heading .daily-step-number{background:#14673b}
 .daily-menu-columns{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:10px;margin:8px 0 0;align-items:start}
 .daily-menu-editor{min-width:0;display:flex;flex-direction:column;gap:5px}
 .daily-field-label,.daily-menu-label strong{font-size:12px;font-weight:650;color:#1f3028}
@@ -43,16 +41,12 @@
 .daily-plan-empty,.daily-plan-status{margin:0;color:#536b5c;font-size:11px;line-height:1.4}
 .daily-plan-status[data-error=true]{color:#a53326}
 .daily-plan-status:empty{display:none}
-.daily-workflow{padding:2px 10px!important}
-.daily-step-row{display:grid;grid-template-columns:23px minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #e7ece8}
-.daily-step-row:last-child{border-bottom:0}
-.daily-step-label strong{display:block;line-height:1.35;font-size:13px;color:#142d20}
+.daily-workflow{display:grid;gap:8px;padding:8px!important}
 .daily-step-field{min-width:0;margin:0!important}
-.daily-recipient-step:has(details[open]){align-items:start}
-.daily-recipient-step details[open]{grid-column:1/-1}
-.daily-workflow .docs-recipient-subsection>summary{min-height:36px!important;padding:7px!important;gap:4px;font-size:12px}
-.daily-workflow .docs-kind-group{display:flex!important;flex-wrap:wrap;align-items:center;gap:3px!important;border:0!important;padding:0!important}
-.daily-workflow .docs-kind-choice{min-height:28px!important;padding:3px!important;font-size:11px!important;white-space:nowrap}
+.daily-workflow .docs-recipient-subsection>summary{min-height:40px!important;padding:7px 9px!important;gap:6px;font-size:12px}
+.daily-workflow .docs-kind-group{display:flex!important;flex-wrap:wrap;align-items:center;gap:5px!important;border:0!important;padding:0!important;min-width:0}
+.daily-workflow .docs-kind-choice{display:inline-flex;align-items:center;gap:5px;min-height:38px!important;padding:5px 8px!important;font-size:11px!important;white-space:nowrap;border:1px solid #dce5df!important;border-radius:8px;background:var(--color-surface)}
+.daily-workflow .docs-kind-choice:has(:checked){background:var(--color-primary-soft);border-color:#b8d6c0!important;color:var(--color-primary)}
 .daily-sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .daily-history-dialog{width:min(680px,calc(100% - 32px));max-height:85vh;border:1px solid #dce5df;border-radius:12px;padding:18px;background:#fff;color:#183326}
 .daily-history-dialog::backdrop{background:#10241c66}
@@ -61,10 +55,10 @@
 .daily-history-list{display:grid;gap:5px;max-height:55vh;overflow:auto;margin:14px 0}
 .daily-history-row{display:grid;gap:3px;padding:10px;border-bottom:1px solid #e2e9e3}
 .daily-history-note,.daily-history-row span{font-size:13px;color:#52685a}
-@media(max-width:1140px) and (min-width:821px){.daily-menu-columns{grid-template-columns:1fr}.daily-plan-rows{max-height:125px}.daily-step-row{grid-template-columns:23px minmax(0,1fr) minmax(0,1fr)}}
-@media(max-width:560px){.daily-menu-columns{grid-template-columns:1fr}.daily-step-row{grid-template-columns:23px minmax(0,1fr)}.daily-step-field{grid-column:2}.daily-menu-heading{gap:6px}.daily-menu-heading h3{font-size:14px}}
+@media(max-width:1140px) and (min-width:821px){.daily-menu-columns{grid-template-columns:1fr}.daily-plan-rows{max-height:125px}}
+@media(max-width:560px){.daily-menu-columns{grid-template-columns:1fr}.daily-menu-heading{gap:6px}.daily-menu-heading h3{font-size:14px}}
 
-.daily-step-label{display:flex;align-items:center;gap:10px;min-width:0}.daily-step-icon{width:24px;height:24px;color:#19653d;flex:none}.daily-step-label>div{min-width:0}.daily-planner-actions #docsSavePlans[hidden]{display:none}
+.daily-planner-actions #docsSavePlans[hidden]{display:none}
 
 #docsPlanHelp[hidden]{display:none}
 
@@ -72,3 +66,17 @@
 
 .daily-menu-actions:has(>button[hidden]+button[hidden]){display:none}
 #docsMenuRetry[hidden],#docsRestoreMenuDraft[hidden],#docsPlannerReload[hidden]{display:none!important}
+
+/* Compact date/meal controls: native calendar affordance, inline clock, no step headers. */
+.daily-date-meal{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:7px;align-items:center}
+.daily-date-meal .daily-step-field{position:relative;min-width:0}
+.daily-date-meal .daily-step-field input,.daily-date-meal .daily-step-field select{width:100%;min-width:0;min-height:44px;padding:8px 10px;font-size:13px}
+.daily-field-icon{width:19px;height:19px;color:var(--color-primary);flex:none;pointer-events:none}
+.daily-meal-field .daily-field-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);z-index:1}
+.daily-date-meal .daily-meal-field select{padding-left:34px}
+.daily-date-field input::-webkit-calendar-picker-indicator{cursor:pointer}
+.daily-recipient-step,.daily-kind-step{min-width:0}
+.daily-recipient-step .docs-subsection-head>div{flex:1;min-width:0}
+.daily-recipient-step .docs-subsection-head .daily-field-icon{flex:none}
+.daily-workflow .docs-kind-choice input{margin:0;flex:none}
+@media(max-width:360px){.daily-date-meal{grid-template-columns:minmax(0,1fr) minmax(0,.9fr)}.daily-date-meal .daily-step-field input,.daily-date-meal .daily-step-field select{font-size:12px;padding-right:5px}.daily-workflow .docs-kind-choice{padding-inline:6px!important}}
