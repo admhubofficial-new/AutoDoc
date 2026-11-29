@@ -616,8 +616,8 @@ test("phase 3 distribution draft survives reload, can be discarded, and never is
   assert.equal(await page.locator("input[name='recipient']").isChecked(),true);
   assert.equal(await page.locator(".docs-menu-input").inputValue(),"Nasi uji draf");
   assert.equal(app.writes.some(item=>item.route==="docs/create"),false);
-  page.once("dialog",dialog=>dialog.accept());
   await page.locator("#docsDiscardDraft").click();
+  await page.locator("#appConfirmation .ui-confirm-accept").click();
   assert.equal(await page.locator("input[name='recipient']").isChecked(),true);
   assert.equal(await page.evaluate(()=>sessionStorage.getItem("autodoc:distribution-draft:v1")),null);
   await page.locator("input[name='recipient']").check();
@@ -720,8 +720,8 @@ test("audit: leaving archive clears PIN confirmation and pending requests cannot
   await page.locator("#docsDaysSelectAll").check();
   await page.locator("#docsDaysDelete").click();
   await page.locator("#docsDeletePin").fill("pin-test-only");
-  page.once("dialog",dialog=>dialog.accept());
   await page.locator('[data-home-nav="print"]').click();
+  await page.locator("#appConfirmation .ui-confirm-accept").click();
   assert.equal(await page.locator("#docsDeletePin").count(),0);
   await page.locator("input[name=recipient]").first().waitFor({state:"attached"});
   assert.equal(app.writes.some(item=>item.route==="docs/delete-history"),false);
@@ -743,8 +743,8 @@ test("v3 number configuration requires explicit PIN and confirmation", async () 
   assert.equal(await page.locator("#numberNext_BAST").evaluate(input=>input.checkValidity()),false);
   await page.locator("#numberNext_BAST").fill("1100");
   await page.locator("#numberPin_BAST").fill("123456");
-  page.once("dialog",dialog=>dialog.accept());
   await page.getByRole("button",{name:"Simpan nomor paket"}).click();
+  await page.locator("#appConfirmation .ui-confirm-accept").click();
   await page.waitForFunction(()=>document.querySelector(".dm-msg")?.textContent.includes("Nomor berikutnya berhasil"));
   assert.deepEqual(app.writes.find(item=>item.route==="master/numbering").body,{jenis:"BAST",next_number:1100,token:"123456"});
   assert.deepEqual(app.errors,[]);
@@ -806,7 +806,7 @@ test("daily menu planner isolates dates and saves a batch without issuing docume
  const today=await page.locator("#docsDate").inputValue();const nextDate=new Date(today+"T00:00:00Z");nextDate.setUTCDate(nextDate.getUTCDate()+1);const tomorrow=nextDate.toISOString().slice(0,10);
  await page.locator("#docsAddMenuItem").click();await page.locator(".docs-menu-input").fill("Menu hari ini");await page.locator("#docsSaveDailyMenu").click();await page.locator("#docsDailyStatus").getByText(/tersimpan/).waitFor();
  await page.locator("#docsMenuDate").fill(tomorrow);await page.waitForFunction(()=>document.querySelector("#docsDate").value===document.querySelector("#docsMenuDate").value&&!document.querySelector(".docs-menu-input"));
- await page.locator("#docsPlannerMode").click();await page.locator("#docsAddPlanDate").click();await page.locator(".daily-plan-date").last().fill(tomorrow);await page.locator(".daily-plan-menu").last().fill("Nasi; Ayam");page.once("dialog",dialog=>dialog.accept());await page.locator("#docsSavePlans").click();await page.locator("#docsPlannerStatus").getByText(/tersimpan/).waitFor();
+ await page.locator("#docsPlannerMode").click();await page.locator("#docsAddPlanDate").click();await page.locator(".daily-plan-date").last().fill(tomorrow);await page.locator(".daily-plan-menu").last().fill("Nasi; Ayam");await page.locator("#docsSavePlans").click();await page.locator("#appConfirmation .ui-confirm-accept").click();await page.locator("#docsPlannerStatus").getByText(/tersimpan/).waitFor();
  await page.waitForFunction(()=>Array.from(document.querySelectorAll("#docsMenuItems .docs-menu-input"),input=>input.value).join(", ")==="Nasi, Ayam");assert.equal(await page.locator(".daily-active-menu, .daily-menu-note").count(),0);assert.equal(app.writes.some(w=>w.route==="docs/create"),false);assert.deepEqual(app.errors,[]);
  }finally{await app.context.close()}
 });
@@ -866,3 +866,5 @@ test("P1: database defaults replace untouched draft values and preserve manual o
 test("P3: unchanged preview preserves iframe identity and retry reloads number context",async()=>{
  const app=await openApp({apiFailures:{"master/list?preview=true":1}});try{const page=app.page;await page.locator('[data-home-nav="print"]').click();await page.locator("input[name=recipient]").first().waitFor({state:"attached"});await page.waitForFunction(()=>!document.querySelector("#docsAddMenuItem").disabled);await page.locator("input[name=recipient]").first().check();await page.locator("#docsPreviewRetry").waitFor();await page.locator("#docsPreviewRetry").click();await page.frameLocator("#docsPreviewFrame").getByText("1055/SJ/SPPG-UJI",{exact:false}).waitFor();await page.locator("#docsPreviewFrame").evaluate(frame=>frame.dataset.p3Identity="preserved");await page.locator("#docsDriver").dispatchEvent("input");await page.waitForTimeout(100);assert.equal(await page.locator("#docsPreviewFrame").getAttribute("data-p3-identity"),"preserved");assert.equal(app.writes.some(w=>w.route==="docs/create"),false);assert.deepEqual(app.errors,[])}finally{await app.context.close()}
 });
+
+test("in-app confirmation supports cancellation, keyboard, focus and toast dismissal",async()=>{const app=await openApp();try{const page=app.page;await page.locator('[data-home-nav="print"]').click();await page.locator("#docsDiscardDraft").waitFor();await page.locator("#docsDiscardDraft").click();const dialog=page.locator("#appConfirmation");await dialog.waitFor();assert.equal(await dialog.locator(".ui-confirm-cancel").evaluate(el=>el===document.activeElement),true);await page.keyboard.press("Escape");await dialog.waitFor({state:"hidden"});assert.equal(await page.locator("#docsDiscardDraft").evaluate(el=>el===document.activeElement),true);await page.locator("#docsDiscardDraft").click();await dialog.locator(".ui-confirm-accept").click();await page.locator(".ui-toast").getByText("Draf dikosongkan.").waitFor();await page.locator(".ui-toast-close").click();assert.equal(await page.locator(".ui-toast").count(),0);assert.deepEqual(app.errors,[])}finally{await app.context.close()}});

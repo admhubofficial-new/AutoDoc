@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css?v=20261127-p2-clean1">
-  <link rel="stylesheet" href="./theme.css?v=20261127-p3-perf1">
+  <link rel="stylesheet" href="./theme.css?v=20261129-inapp1">
   <link rel="stylesheet" href="./daily-menu-planner.css?v=20261127-p2-clean1">
 </head>
 <body class="auth-pending">
@@ -149,6 +149,7 @@
   </main>
 
   <script src="./config.js?v=20261127-p3-perf1"></script>
+  <script src="./app-notifications.js?v=20261129-inapp1"></script>
   <script>
     (() => {
       const loginForm = document.getElementById("loginForm");
@@ -197,6 +198,7 @@
       }
 
       function showLogin() {
+        window.AutoDocNotifications.reset();
         finishAuthBootstrap();
         if(window.AutoDocMaster?.resetSession)window.AutoDocMaster.resetSession();
         else window.AutoDocMaster?.close(false);
@@ -350,28 +352,28 @@
         if (tabName === "history") window.AutoDocDocuments.openArchive();
         else window.AutoDocDocuments.open();
       }
-      function canNavigate() {
+      async function canNavigate() {
         if(window.AutoDocMaster?.isBusy?.()){window.AutoDocMaster.notifyBusy();return false}
         if (window.AutoDocDocuments?.isBusy?.()) {
           window.AutoDocDocuments.notifyBusy();
           return false;
         }
-        return window.AutoDocDocuments?.leaveHistory?.() !== false;
+        return (await window.AutoDocDocuments?.leaveHistory?.()) !== false;
       }
-      window.AutoDocOpenDocs = (tabName) => {
-        if (!canNavigate()) return;
+      window.AutoDocOpenDocs = async (tabName) => {
+        if (!(await canNavigate())) return;
         window.AutoDocMaster?.close(false);
         setHomeNav("print");
         openDocsTab(tabName || "create");
       };
-      window.AutoDocOpenArchive = (date) => {
-        if (!canNavigate()) return;
+      window.AutoDocOpenArchive = async (date) => {
+        if (!(await canNavigate())) return;
         window.AutoDocMaster?.close(false);
         setHomeNav("archive");
         window.AutoDocDocuments?.openArchive(date);
       };
-      window.AutoDocOpenRealization = (date) => {
-        if (!canNavigate()) return;
+      window.AutoDocOpenRealization = async (date) => {
+        if (!(await canNavigate())) return;
         window.AutoDocMaster?.close(false);
         setHomeNav("realization");
         window.AutoDocDocuments?.openRealization(date);
@@ -384,9 +386,9 @@
       window.addEventListener("resize", () => {
         if (!isMobileSidebar()) closeHomeNav();
       });
-      document.getElementById("homeSidebar").addEventListener("click", (event) => {
+      document.getElementById("homeSidebar").addEventListener("click", async (event) => {
         const button = event.target.closest("[data-home-nav]");
-        if (!button || !canNavigate()) return;
+        if (!button || !(await canNavigate())) return;
         const action = button.dataset.homeNav;
         setHomeNav(action);
         closeHomeNav();
@@ -394,9 +396,9 @@
           window.AutoDocMaster?.close(false);
           window.AutoDocDocuments?.close(false);
         }
-        if (action === "print") window.AutoDocOpenDocs("create");
-        if (action === "archive") window.AutoDocOpenArchive();
-        if (action === "realization") window.AutoDocOpenRealization();
+        if (action === "print") {window.AutoDocMaster?.close(false);openDocsTab("create");}
+        if (action === "archive") {window.AutoDocMaster?.close(false);window.AutoDocDocuments?.openArchive();}
+        if (action === "realization") {window.AutoDocMaster?.close(false);window.AutoDocDocuments?.openRealization();}
         if (action === "master") {
           window.AutoDocDocuments?.close(false);
           window.AutoDocMaster?.open("recipients");
@@ -405,7 +407,7 @@
       updateHomeDate();
 
       logoutButton.addEventListener("click", async () => {
-        if (!canNavigate()) return;
+        if (!(await canNavigate())) return;
         logoutButton.disabled = true;
         try {
           await postJson("auth/logout", {});
@@ -413,7 +415,7 @@
           showLogin();
           tokenInput.focus();
         } catch (error) {
-          setStatus(error.message || "Tidak dapat mengakhiri sesi.", "error");
+          setStatus(error.message || "Tidak dapat mengakhiri sesi.", "error");window.AutoDocNotifications.toast(error.message || "Tidak dapat mengakhiri sesi.",{tone:"error"});
         } finally {
           logoutButton.disabled = false;
         }
@@ -443,15 +445,15 @@
     })();
   </script>
   <script src="./master-utils.js?v=master-csv-hardening-20261121" defer></script>
-  <script src="./master.js?v=20261129-bundle1" defer></script>
+  <script src="./master.js?v=20261129-inapp1" defer></script>
   <script src="./organoleptic-print.js?v=meal-options-plain-text-20261123-word-template-r2-kop-cleanup" defer></script>
   <script src="./documents-print.js?v=letterhead-blank-fields-20261123-word-template-r2-kop" defer></script>
   <script src="./archive.js?v=20261127-menu1" defer></script>
   <script src="./document-preview.js?v=20261129-bundle1" defer></script>
   <script src="./document-menu.js?v=20261127-p0-sync1" defer></script>
-  <script src="./daily-menu-planner.js?v=20261127-p2-clean1" defer></script>
+  <script src="./daily-menu-planner.js?v=20261129-inapp1" defer></script>
   <script src="./bast-realization.js?v=p2-p3-admin-visual-audit-20261124-stability2" defer></script>
-  <script src="./documents.js?v=20261129-bundle1" defer></script>
+  <script src="./documents.js?v=20261129-inapp1" defer></script>
   <script src="./dashboard.js?v=20261127-p2-clean1" defer></script>
 </body>
 </html>

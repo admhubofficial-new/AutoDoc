@@ -825,3 +825,30 @@ body .workspace-pages .workspace-page .docs-create-layout .docs-submit-bar{paddi
 .docs-create-layout .docs-preview-head{padding-block:4px}
 
 #docsPreviewRetry{align-self:flex-start;margin:0 16px 8px;min-height:32px}#docsPreviewRetry[hidden]{display:none!important}
+
+/* Shared in-app confirmations; native dialog top layer keeps background inert. */
+.ui-confirm{box-sizing:border-box;width:min(420px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--color-border);border-radius:20px;padding:26px;margin:auto;background:var(--color-surface);color:var(--color-ink);box-shadow:0 24px 80px #10271c33;font:inherit;text-align:left}
+.ui-confirm[open]{animation:ui-confirm-in 150ms ease-out}
+.ui-confirm::backdrop{background:rgba(18,34,27,.48);backdrop-filter:blur(3px)}
+.ui-confirm-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--color-primary-soft);color:var(--color-primary);font-size:23px;font-weight:700;margin-bottom:16px}
+.ui-confirm[data-tone=danger] .ui-confirm-icon{background:var(--color-danger-soft);color:var(--color-danger)}
+.ui-confirm h2{margin:0 0 8px;font-size:20px;line-height:1.3;letter-spacing:-.025em}
+.ui-confirm p{margin:0;color:var(--color-muted);font-size:14px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-line}
+.ui-confirm-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}
+.ui-confirm-actions button{min-height:44px;padding:10px 16px;border-radius:10px;font:600 13px var(--font-family);cursor:pointer}
+.ui-confirm-cancel{background:var(--color-surface);color:var(--color-ink);border:1px solid var(--color-border-strong)}
+.ui-confirm-accept{border:1px solid var(--color-primary)}
+.ui-confirm[data-tone=danger] .ui-confirm-accept{background:var(--color-danger);border-color:var(--color-danger);color:#fff}
+.ui-confirm-actions button:focus-visible,.ui-toast-close:focus-visible{outline:2px solid var(--color-primary);outline-offset:3px}
+.ui-toast{align-items:center;border-radius:14px;gap:12px;padding:14px;box-shadow:0 12px 40px #10271c1f;animation:ui-confirm-in 160ms ease-out}
+.ui-toast-symbol{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--color-info-soft);color:var(--color-info);font-size:16px;font-weight:700}
+.ui-toast--success .ui-toast-symbol{background:var(--color-success-soft);color:var(--color-success)}
+.ui-toast--error .ui-toast-symbol{background:var(--color-danger-soft);color:var(--color-danger)}
+.ui-toast--warning .ui-toast-symbol{background:var(--color-warning-soft);color:var(--color-warning)}
+.ui-toast-copy{flex:1;min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}
+.ui-toast-copy strong{font-size:13px}.ui-toast-copy span{color:var(--color-muted);font-size:12px}
+.ui-toast-close{flex:none;width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:var(--color-muted);font:inherit;font-size:22px;cursor:pointer}
+.ui-toast-close:hover{background:var(--color-surface-muted)}
+@keyframes ui-confirm-in{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
+@media(max-width:480px){.ui-confirm{padding:22px;border-radius:16px}.ui-confirm-actions button{flex:1}.ui-toast-stack{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:calc(100vw - 24px)}}
+@media(prefers-reduced-motion:reduce){.ui-confirm[open],.ui-toast{animation:none}}
