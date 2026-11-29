@@ -19,6 +19,7 @@ Arsitektur aktif:
 
 - index.html: bootstrap autentikasi, shell halaman, navigasi utama, serta urutan pemuatan modul.
 - config.js: URL/publishable key publik dan AutoDocCore (API client, error HTTP, tanggal Jakarta, coalescing request); bukan tempat secret.
+- app-notifications.js: dialog konfirmasi asinkron dan toast bersama; pertahankan fokus, pembatalan, dan keamanan PIN.
 - theme.css: satu-satunya sumber design tokens, komponen visual bersama, status, dan standar interaksi.
 - styles.css: reset/layout aplikasi, shell, sidebar, breakpoint, serta struktur layar; jangan mendefinisikan ulang design tokens di sini.
 - dashboard.js: ringkasan operasional dan shortcut navigasi.

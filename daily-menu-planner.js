@@ -78,13 +78,13 @@ function create({getModal,api,today,readMenu,setMenu,setEditorLocked,onDistribut
  async function save(plans,quick){
   const id=quick?"#docsDailyStatus":"#docsPlannerStatus";if(saving||quick&&(!ready||locked))return;
   if(!plans.length||plans.length>20||new Set(plans.map(p=>p.tanggal)).size!==plans.length||plans.some(p=>!valid(p.tanggal)||p.tanggal<today()||p.menu_items.length<1||p.menu_items.length>8||p.menu_items.some(v=>v.length>180))){msg(id,"Periksa tanggal unik dan 1–8 komponen (maks. 180 karakter per komponen).",true);return}
-  if(!quick&&!window.confirm("Simpan "+plans.length+" rencana? Rencana pada tanggal yang sama akan diperbarui."))return;
-  if(quick&&saved&&!same(saved.menu_items,plans[0].menu_items)&&!window.confirm("Perbarui menu tersimpan untuk tanggal ini?"))return;
+  if(!quick&&!(await window.AutoDocNotifications.confirm({title:"Simpan rencana menu?",message:plans.length+" rencana akan disimpan. Rencana pada tanggal yang sama akan diperbarui.",action:"Simpan rencana"})))return;
+  if(quick&&saved&&!same(saved.menu_items,plans[0].menu_items)&&!(await window.AutoDocNotifications.confirm({title:"Perbarui menu?",message:"Menu yang tersimpan untuk tanggal ini akan diganti.",action:"Perbarui menu"})))return;
   saving=true;listRequest++;renderRows();buttons();onState();const form=root,selected=date;msg(id,"Menyimpan rencana…");
   try{const data=await api("menus/plans",{plans});if(root!==form||!active())return;if(data.success!==true||!Array.isArray(data.plans)||data.plans.length!==plans.length)throw Error("Server belum mengonfirmasi penyimpanan.");
    for(const plan of data.plans){drafts.delete(plan.tanggal);rows=rows.filter(r=>r.tanggal!==plan.tanggal);rows.push({tanggal:plan.tanggal,text:plan.menu_items.join("; "),base:plan.updated_at??null,saved:true,locked:false,dirty:false})}
    const current=data.plans.find(p=>p.tanggal===selected);if(current&&selected===date){saved=current;conflict=null;apply(current.menu_items)}
-   rows.sort((a,b)=>a.tanggal.localeCompare(b.tanggal));msg(id,quick?"Menu tersimpan.":plans.length+" rencana tersimpan.");if(!quick)mode(false);onPersist?.(true);
+   rows.sort((a,b)=>a.tanggal.localeCompare(b.tanggal));msg(id,quick?"Menu tersimpan.":plans.length+" rencana tersimpan.");window.AutoDocNotifications.toast(quick?"Menu tersimpan.":plans.length+" rencana tersimpan.");if(!quick)mode(false);onPersist?.(true);
   }catch(e){if(root===form&&active()){msg(id,e.message,true);if(quick){failed=true;ready=false}else{const reload=q("#docsPlannerReload");if(reload)reload.hidden=false}}}
   finally{if(root===form){saving=false;renderRows();onState();if(ready)onPersist?.(false)}}
  }
@@ -99,7 +99,7 @@ function create({getModal,api,today,readMenu,setMenu,setEditorLocked,onDistribut
    q("#docsSavePlans").onclick=()=>save(rows.filter(r=>r.dirty&&!r.locked).map(r=>({tanggal:r.tanggal,menu_items:split(r.text),expected_updated_at:r.base??null})),false);
    q("#docsMenuRetry").onclick=()=>syncDate(true);
    q("#docsRestoreMenuDraft").onclick=()=>{if(!conflict||locked||!ready)return;const items=conflict.items;conflict=null;drafts.set(date,{items,base:version()});apply(items);msg("#docsDailyStatus",requiresSave()?"Simpan perubahan menu sebelum terbit.":"");onState();onPersist?.(true)};
-   q("#docsPlannerReload").onclick=()=>{if(window.confirm("Muat ulang daftar? Perubahan perencana yang belum disimpan dibatalkan.")){rows=rows.filter(r=>!r.dirty);q("#docsPlannerReload").hidden=true;renderRows();loadRows();onPersist?.(true)}};
+   q("#docsPlannerReload").onclick=async()=>{if(await window.AutoDocNotifications.confirm({title:"Muat ulang daftar?",message:"Perubahan perencana yang belum disimpan akan dibatalkan.",action:"Muat ulang",danger:true})){rows=rows.filter(r=>!r.dirty);q("#docsPlannerReload").hidden=true;renderRows();loadRows();onPersist?.(true)}};
    renderRows();syncDate(true)
   }else if(active()&&!loading&&!saving)syncDate(true);
   if(active())loadRows();

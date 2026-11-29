@@ -28,6 +28,7 @@ function msg(text,bad=false,state){
  output.setAttribute("role",bad?"alert":"status");
  output.setAttribute("aria-live",bad?"assertive":"polite");
  output.classList.toggle("error",!!bad);
+ if(text&&(bad||/berhasil (?:diperbarui|disimpan|diimpor)|data tersimpan/i.test(text)))window.AutoDocNotifications.toast(text,{tone:bad?"error":"success"});
 }
 function close(returnHome=true){if(!modal)return;if(returnHome&&isBusy()){notifyBusy();return}loadSequence++;const wasOpen=!modal.hidden;modal.hidden=true;document.body.style.overflow="";if(returnHome&&wasOpen){window.AutoDocSetHomeNav?.("home");if(returnFocusEl&&returnFocusEl.isConnected)returnFocusEl.focus();}}
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
@@ -142,7 +143,7 @@ function init(){
     event.preventDefault();if(isBusy()||!f.reportValidity())return;
     const next=Number(input.value);if(!Number.isSafeInteger(next)||next<current||next>999999999){msg("Nomor tidak boleh lebih rendah dari "+current,true);return}
     if(next===current){pin.value="";msg("Nomor tidak berubah.");return}
-    if(!confirm("Ubah nomor berikutnya untuk semua jenis dokumen dari "+current+" menjadi "+next+"? Nomor yang dilewati tidak akan dipakai ulang."))return;
+    if(!(await window.AutoDocNotifications.confirm({title:"Ubah nomor dokumen?",message:"Nomor berikutnya untuk semua jenis dokumen akan berubah dari "+current+" menjadi "+next+". Nomor yang dilewati tidak akan dipakai ulang.",action:"Simpan nomor",danger:true})))return;
     const token=pin.value;pin.value="";saving=true;f.inert=true;save.disabled=true;
     try{await api("master/numbering",{jenis:counter.jenis,next_number:next,token});await load();if(table.dataset.state==="error")msg("Nomor tersimpan, tetapi daftar belum dapat diperbarui. Coba lagi.",true,"error");else msg("Nomor berikutnya berhasil diperbarui.");window.dispatchEvent(new Event("autodoc:data-changed"))}
     catch(error){msg(error.message||"Nomor gagal diperbarui. Muat ulang dan coba lagi.",true);save.disabled=false}

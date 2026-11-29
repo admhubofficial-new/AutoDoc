@@ -58,10 +58,11 @@ function status(message,bad,state){
   el.setAttribute("aria-live",bad?"assertive":"polite");
   el.dataset.state=state||(bad?"error":message?"success":"");
   el.classList.toggle("error",!!bad);
+  if(message&&(bad||state==="success"&&/berhasil|tersimpan|dihapus|diterbitkan/i.test(message)))window.AutoDocNotifications.toast(message,{tone:bad?"error":"success"});
  }
-function close(returnHome=true){
+async function close(returnHome=true){
  if(!modal)return;
- if(returnHome&&!leaveHistory())return
+ if(returnHome&&!(await leaveHistory()))return
  queueRequest++;historyRequest++;masterRequest++;masterLoaded=false;
  clearHistory();
  modal.hidden=true;modal.setAttribute("aria-hidden","true");
@@ -242,10 +243,10 @@ function renderCreateForm(){
 
  renderRecipients(recipients);
  const form=$("#docsCreateForm",target);
- $("#docsDiscardDraft",target).onclick=()=>{
+ $("#docsDiscardDraft",target).onclick=async()=>{
   if(isBusy()){notifyBusy();return}
-  if(!window.confirm("Kosongkan seluruh isian distribusi yang belum diterbitkan?"))return;
-  clearStoredDraft();formDirty=false;renderCreate();draftMessage("Draf dikosongkan.");
+  if(!(await window.AutoDocNotifications.confirm({title:"Kosongkan draf?",message:"Seluruh isian distribusi yang belum diterbitkan akan dikosongkan.",action:"Kosongkan draf",danger:true})))return;
+  clearStoredDraft();formDirty=false;renderCreate();draftMessage("Draf dikosongkan.");window.AutoDocNotifications.toast("Draf dikosongkan.");
  };
  $("#docsRecipientSearch",target).addEventListener("input",filterRecipients);
  $("#docsRecipientGroup",target).addEventListener("change",filterRecipients);
@@ -390,7 +391,7 @@ async function createDocs(event){
  if(menuItems.length>8){status("Menu Hari Ini maksimal 8 komponen.",true);return}
  const body={...readDistributionForm(),jenis_dokumen:kinds,include_organoleptic:includeOrganoleptic,recipient_ids:selected};
  if(!body.tanggal){status("Tanggal distribusi wajib diisi.",true);$("#docsDate",modal)?.focus();return}
- if(!window.confirm("Terbitkan "+(selected.length*(kinds.length+(includeOrganoleptic?1:0)))+" dokumen untuk "+selected.length+" penerima pada "+body.tanggal+"? Nomor resmi baru dialokasikan setelah konfirmasi."))return;
+ if(!(await window.AutoDocNotifications.confirm({title:"Terbitkan dokumen?",message:"Terbitkan "+(selected.length*(kinds.length+(includeOrganoleptic?1:0)))+" dokumen untuk "+selected.length+" penerima pada "+body.tanggal+". Nomor resmi baru dialokasikan setelah konfirmasi.",action:"Terbitkan dokumen"})))return;
  publishing=true;
  const button=$("#docsCreateButton",modal);button.disabled=true;button.textContent="Menerbitkan dokumen...";
  status("Menerbitkan dokumen dan mengonfirmasi hasil dari server...",false,"loading");
@@ -423,9 +424,10 @@ function clearHistory(){
  currentDocs=[];currentDistribution=null;
  $(".docs-view-history",modal)?.replaceChildren();
 }
-function leaveHistory(){
+async function leaveHistory(){
+ if(!modal)return true;
  if(isBusy()){notifyBusy();return false}
- if(modal.querySelector(".docs-realization[data-state='editing'],.docs-realization[data-state='error'],.docs-delete-panel")&&!window.confirm("Tutup formulir yang belum disimpan?"))return false;
+ if(modal.querySelector(".docs-realization[data-state='editing'],.docs-realization[data-state='error'],.docs-delete-panel")&&!(await window.AutoDocNotifications.confirm({title:"Buang perubahan?",message:"Formulir yang belum disimpan akan ditutup.",action:"Buang perubahan",danger:true})))return false;
  modal.querySelectorAll(".docs-realization,.docs-delete-panel").forEach(panel=>panel.remove());
  return true;
 }
@@ -441,8 +443,8 @@ async function loadHistory(date){
  const chosen=date||($("#docsHistoryDate",modal)?.value)||today();
  currentDocs=[];currentDistribution=null;
   target.innerHTML="<section class='docs-distribution-detail' aria-labelledby='docsDetailTitle'><header class='docs-detail-context'><div><p class='docs-detail-breadcrumb'>Arsip distribusi / Detail distribusi</p><h3 id='docsDetailTitle'>Detail Distribusi</h3><p class='docs-note'>Periksa dokumen pada tanggal ini. Aksi cetak tersedia terpisah dari pengelolaan arsip.</p></div><button type='button' class='docs-btn' id='docsBackToDays'>Kembali ke daftar distribusi</button></header><div class='docs-history-top'><div class='docs-field'><label for='docsHistoryDate'>Tanggal distribusi</label><input id='docsHistoryDate' type='date' value='"+esc(chosen)+"'></div><button type='button' class='docs-btn primary' id='docsLoadHistory'>Tampilkan</button></div><section class='docs-print-area' aria-labelledby='docsPrintAreaTitle'><div><h4 id='docsPrintAreaTitle'>Aksi cetak</h4><p class='docs-note'>Cetak ulang satu atau beberapa dokumen pada distribusi ini.</p></div><div class='docs-print-bulk' id='docsPrintBulk'><span class='docs-print-bulk-label'>Cetak massal</span><button type='button' class='docs-btn primary' id='docsPrintBundle' disabled>Cetak paket per tujuan</button><button type='button' class='docs-btn' id='docsPrintSj' disabled>Semua Surat Jalan</button><button type='button' class='docs-btn' id='docsPrintBast' disabled>Semua BAST</button><button type='button' class='docs-btn' id='docsPrintOrganoleptic' disabled>Semua Uji Organoleptik</button></div><div class='docs-print-selection' id='docsPrintSelection'><label><input type='checkbox' id='docsPrintSelectAll' disabled> Pilih semua dokumen</label><span id='docsPrintSelectionCount'>0 dipilih</span><button type='button' class='docs-btn primary' id='docsPrintSelected' disabled>Cetak dipilih</button></div><div id='docsPrintSelectedSlot'></div></section><div id='docsDistributionMeta' class='docs-note'></div><div class='docs-list' id='docsList'></div></section>";
- $("#docsBackToDays",target).onclick=()=>{if(leaveHistory())loadDistributions().catch(e=>status(e.message,true))};
- $("#docsLoadHistory",target).onclick=()=>{if(leaveHistory())loadHistory($("#docsHistoryDate",target).value).catch(e=>status(e.message,true))};
+ $("#docsBackToDays",target).onclick=async()=>{if(await leaveHistory())loadDistributions().catch(e=>status(e.message,true))};
+ $("#docsLoadHistory",target).onclick=async()=>{if(await leaveHistory())loadHistory($("#docsHistoryDate",target).value).catch(e=>status(e.message,true))};
  $("#docsPrintBundle",target).onclick=()=>printDocuments(currentDocs);
   $("#docsPrintSj",target).onclick=()=>printDocuments(currentDocs.filter(doc=>doc.jenis==="SJ"));
  $("#docsPrintBast",target).onclick=()=>printDocuments(currentDocs.filter(doc=>doc.jenis==="BAST"));
@@ -590,13 +592,13 @@ async function loadRealizationQueue(date,focusDocId){
  const dateInput=node("input");dateInput.type="date";dateInput.id="docsHistoryDate";dateInput.value=chosen;
  field.append(label,dateInput);
  const load=node("button","docs-btn primary","Tampilkan");load.type="button";
- load.onclick=()=>{if(isBusy()){notifyBusy();return}if(target.querySelector(".docs-realization")&&!window.confirm("Tutup formulir realisasi yang belum disimpan?"))return;loadRealizationQueue(dateInput.value)};
+ load.onclick=async()=>{if(isBusy()){notifyBusy();return}if(target.querySelector(".docs-realization")&&!(await window.AutoDocNotifications.confirm({title:"Buang perubahan realisasi?",message:"Formulir realisasi yang belum disimpan akan ditutup.",action:"Buang perubahan",danger:true})))return;loadRealizationQueue(dateInput.value)};
  const search=node("input","workspace-queue-search");search.type="search";search.placeholder="Cari penerima…";search.setAttribute("aria-label","Cari penerima BAST");
  const filter=node("select","workspace-queue-filter");filter.setAttribute("aria-label","Status realisasi");
  for(const [value,label] of [["pending","Belum diisi"],["done","Selesai"],["all","Semua"]]){
   const option=node("option",null,label);option.value=value;filter.append(option);
  }
- const allDates=node("button","docs-btn","Semua tanggal");allDates.type="button";allDates.onclick=()=>{if(isBusy()){notifyBusy();return}if(target.querySelector(".docs-realization")&&!window.confirm("Tutup formulir realisasi yang belum disimpan?"))return;loadAllPendingBast()};
+ const allDates=node("button","docs-btn","Semua tanggal");allDates.type="button";allDates.onclick=async()=>{if(isBusy()){notifyBusy();return}if(target.querySelector(".docs-realization")&&!(await window.AutoDocNotifications.confirm({title:"Buang perubahan realisasi?",message:"Formulir realisasi yang belum disimpan akan ditutup.",action:"Buang perubahan",danger:true})))return;loadAllPendingBast()};
  toolbar.append(field,load,search,filter,allDates);
  const totals=node("p","workspace-queue-totals");totals.setAttribute("aria-live","polite");
  const list=node("div","docs-list");list.id="docsRealizationQueue";
@@ -628,8 +630,8 @@ async function loadRealizationQueue(date,focusDocId){
    }
   }
   let lastSearch="",lastFilter=filter.value;
-  function changeFilter(){
-   if(isBusy()||(list.querySelector(".docs-realization")&&!window.confirm("Tutup formulir realisasi yang belum disimpan?"))){search.value=lastSearch;filter.value=lastFilter;return}
+  async function changeFilter(){
+   if(isBusy()||(list.querySelector(".docs-realization")&&!(await window.AutoDocNotifications.confirm({title:"Buang perubahan realisasi?",message:"Formulir realisasi yang belum disimpan akan ditutup.",action:"Buang perubahan",danger:true})))){search.value=lastSearch;filter.value=lastFilter;return}
    lastSearch=search.value;lastFilter=filter.value;render();
   }
   search.addEventListener("input",()=>{if(!list.querySelector(".docs-realization"))changeFilter()});search.addEventListener("change",changeFilter);filter.addEventListener("change",changeFilter);render();status("");
@@ -840,9 +842,9 @@ async function printOrganolepticForms(recipients,menuByRecipient={}){
  }));
  printWhenLogosReady(win,()=>status("Dialog cetak gagal dibuka.",true));
 }
-function showRealization(card,doc){
+async function showRealization(card,doc){
  if(isBusy()){notifyBusy();return}
- if(modal.querySelector(".docs-realization")&&!window.confirm("Tutup formulir realisasi yang belum disimpan?"))return;
+ if(modal.querySelector(".docs-realization")&&!(await window.AutoDocNotifications.confirm({title:"Buang perubahan realisasi?",message:"Formulir realisasi yang belum disimpan akan ditutup.",action:"Buang perubahan",danger:true})))return;
  if(!realizationController)throw new Error("Modul realisasi BAST belum siap.");
  return realizationController.showRealization(card,doc);
 }
