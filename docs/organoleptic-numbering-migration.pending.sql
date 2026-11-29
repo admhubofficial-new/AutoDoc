@@ -1,6 +1,7 @@
 -- Draft migration: generate canonical filename using Supabase CLI after reconciling prior ledger drift.
 -- Run only after testing on disposable DB. Existing SJ-derived ORG numbers remain reserved.
 begin;
+set local lock_timeout = '5s';
 alter table public.counters drop constraint counters_jenis_check;
 alter table public.counters add constraint counters_jenis_check check (jenis in ('SJ','BAST','ORG'));
 create table public.organoleptic_numbers (
@@ -13,7 +14,10 @@ create table public.organoleptic_numbers (
 );
 alter table public.organoleptic_numbers enable row level security;
 revoke all on public.organoleptic_numbers from public, anon, authenticated;
-grant select,insert on public.organoleptic_numbers to service_role;
+revoke all on public.organoleptic_numbers from service_role;
+grant select on public.organoleptic_numbers to service_role;
+comment on table public.organoleptic_numbers is 'Nomor ORG permanen per distribusi dan penerima, terpisah dari SJ/BAST.';
+comment on table public.counters is 'Nomor SJ, BAST dan ORG terpisah. next_number tidak direset.';
 -- Prevent reusing historical numbers, including SJ-derived numbers from deleted archives.
 lock table public.documents in share row exclusive mode;
 insert into public.organoleptic_numbers(distribution_id,recipient_id,nomor_urut,nomor_lengkap)
@@ -28,7 +32,7 @@ create or replace function public.ubah_nomor_awal(p_jenis text,p_nomor_awal_baru
 returns jsonb language plpgsql security definer set search_path to 'pg_catalog' as $function$
 declare v_counter public.counters%rowtype; v_max_used bigint;
 begin
- if p_jenis not in ('SJ','BAST','ORG') or p_nomor_awal_baru is null or p_nomor_awal_baru < 1 or p_nomor_awal_baru > 999999999 then
+ if p_jenis is null or p_jenis not in ('SJ','BAST','ORG') or p_nomor_awal_baru is null or p_nomor_awal_baru < 1 or p_nomor_awal_baru > 999999999 then
   raise exception using errcode='22023',message='Jenis atau nomor dokumen tidak valid.';
  end if;
  select * into v_counter from public.counters where jenis=p_jenis for update;
@@ -53,10 +57,10 @@ $function$;
 revoke execute on function public.ubah_nomor_awal(text,bigint) from public,anon,authenticated;
 grant execute on function public.ubah_nomor_awal(text,bigint) to service_role;
 create function public.autodoc_allocate_organoleptic(p_distribution_id uuid,p_recipient_ids uuid[])
-returns jsonb language plpgsql security invoker set search_path=pg_catalog as $$
+returns jsonb language plpgsql security definer set search_path=pg_catalog as $$
 declare v_id uuid; v_date date; v_code text; v_next bigint; v_number text; v_result jsonb:='{}'::jsonb;
 begin
- if coalesce(cardinality(p_recipient_ids),0) not between 1 and 100 or array_position(p_recipient_ids,null) is not null then
+ if coalesce(cardinality(p_recipient_ids),0) not between 1 and 100 or array_position(p_recipient_ids,null) is not null or (select count(distinct id) from unnest(p_recipient_ids) as ids(id)) <> cardinality(p_recipient_ids) then
   raise exception using errcode='22023',message='Penerima tidak valid.';
  end if;
  select tanggal into v_date from public.distributions where id=p_distribution_id for key share;
