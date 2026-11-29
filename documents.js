@@ -763,12 +763,22 @@ function getRecipientsByIds(ids){
  });
  return Array.from(requested).map(id=>byId.get(id)).filter(Boolean);
 }
-function printOrganolepticForms(recipients,menuByRecipient={}){
+async function printOrganolepticForms(recipients,menuByRecipient={}){
  const selected=Array.isArray(recipients)?recipients.filter(recipient=>recipient&&recipient.nama):[];
  if(!selected.length){status("Tidak ada penerima untuk formulir uji organoleptik.",true);return}
  if(!currentDistribution){status("Data distribusi tidak tersedia. Muat ulang arsip tanggal tersebut.",true);return}
  const win=window.open("","_blank");
  if(!win){status("Popup cetak diblokir. Izinkan popup untuk situs AutoDoc.",true);return}
+ const distributionId=String(currentDistribution.id);
+ let numbers;
+ try{
+  const result=await api("docs/organoleptic-numbers",{distribution_id:distributionId,recipient_ids:selected.map(r=>String(r.id))});
+  numbers=result.numbers;
+  if(!numbers||selected.some(r=>typeof numbers[String(r.id)]!=="string"||!numbers[String(r.id)]))throw Error("Nomor organoleptik belum lengkap.");
+  window.dispatchEvent(new Event("autodoc:data-changed"));
+ }catch(error){win.close();status(error.message||"Nomor organoleptik gagal disiapkan.",true);return}
+ if(win.closed)return;
+ if(String(currentDistribution?.id)!==distributionId){win.close();return}
  const printDoc=win.document;
  printDoc.open();
  printDoc.write("<!doctype html><html lang='id'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>Formulir Uji Organoleptik</title></head><body></body></html>");
@@ -797,7 +807,7 @@ function printOrganolepticForms(recipients,menuByRecipient={}){
   const recipientId=String(recipient.id||"");
   const ownMenu=Array.isArray(menuByRecipient?.[recipientId])?menuByRecipient[recipientId].map(item=>typeof item==="string"?item:String(item?.nama_komponen||"").trim()).filter(Boolean).slice(0,8):[];
   const source=currentDocs.find(doc=>doc.jenis==="SJ"&&String(doc.recipient_id||doc.snapshot_json?.penerima?.id)===recipientId);
-  const nomor=/\/SJ\//i.test(source?.nomor_lengkap||"")?source.nomor_lengkap.replace(/\/SJ\//i,"/ORG/"):"";
+  const nomor=numbers[recipientId];
   const archived=source||currentDocs.find(doc=>String(doc.recipient_id||doc.snapshot_json?.penerima?.id)===recipientId);
   const snapshot=archived?.snapshot_json;
   const sppg=snapshot?.sppg||(Array.isArray(master.settings)?master.settings[0]:master.settings);

@@ -18,7 +18,7 @@ function create(dependencies){
   const request=++numberRequest;
   Promise.all([api("master/list?preview=true"),api("docs/list?tanggal="+encodeURIComponent(date)+"&preview=true")]).then(([master,history])=>{
    if(request!==numberRequest)return;
-   numberContext={counters:master.data?.numbering||[],existing:history.documents||[]};
+   numberContext={counters:master.data?.numbering||[],existing:history.documents||[],organoleptic:history.distribution?.organoleptic_numbers||[]};
    updateLivePreview();
   }).catch(()=>{if(request===numberRequest){numberError=true;updateLivePreview()}});
  }
@@ -161,14 +161,14 @@ function renderLivePreview(){
  if(index>0)frame.loading="lazy";
  frame.parentElement.classList.add("docs-document-sheet");
  
- const issueKind=kind==="ORGANOLEPTIC"?"SJ":kind;
+ const issueKind=kind==="ORGANOLEPTIC"?"ORG":kind;
  const issued=existing.get(issueKind+":"+String(recipient.id));
- let number=issued?.nomor_lengkap||"";
- if(!number&&kinds.includes(issueKind)&&month&&settings.kode_sppg&&Number.isSafeInteger(next[issueKind])&&next[issueKind]>0){
+ let number=issueKind==="ORG"?(numberContext?.organoleptic||[]).find(row=>String(row.recipient_id)===String(recipient.id))?.nomor_lengkap||"":issued?.nomor_lengkap||"";
+ if(!number&&(issueKind==="ORG"||kinds.includes(issueKind))&&month&&settings.kode_sppg&&Number.isSafeInteger(next[issueKind])&&next[issueKind]>0){
   number=String(next[issueKind]++).padStart(3,"0")+"/"+issueKind+"/"+settings.kode_sppg+"/"+month+"/"+date.slice(0,4);
  }
  if(kind==="ORGANOLEPTIC"){
-  const archived=issued?.snapshot_json||existing.get("BAST:"+String(recipient.id))?.snapshot_json;const archivedItems=archived?.distribusi?.menu_items;const actualMenu=Array.isArray(archivedItems)?archivedItems.map(i=>typeof i==="string"?i:String(i?.nama_komponen||"")).filter(Boolean):menu;const args=[archived?.penerima||recipient,date,actualMenu,archived?.sppg||settings,number.replace(/[/]SJ[/]/i,"/ORG/"),archived?.distribusi?.waktu_makan||mealTime];const key="ORG:"+JSON.stringify(args);if(frameKeys.get(frame)!==key){frameKeys.set(frame,key);renderOrganolepticPreview(frame,...args);}
+  const archived=existing.get("SJ:"+String(recipient.id))?.snapshot_json||existing.get("BAST:"+String(recipient.id))?.snapshot_json;const archivedItems=archived?.distribusi?.menu_items;const actualMenu=Array.isArray(archivedItems)?archivedItems.map(i=>typeof i==="string"?i:String(i?.nama_komponen||"")).filter(Boolean):menu;const args=[archived?.penerima||recipient,date,actualMenu,archived?.sppg||settings,number,archived?.distribusi?.waktu_makan||mealTime];const key="ORG:"+JSON.stringify(args);if(frameKeys.get(frame)!==key){frameKeys.set(frame,key);renderOrganolepticPreview(frame,...args);}
   continue;
  }
  const snapshot={

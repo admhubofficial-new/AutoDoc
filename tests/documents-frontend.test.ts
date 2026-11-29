@@ -138,10 +138,12 @@ test("organoleptic output is available in bulk, per recipient, and from wizard p
   assert.match(source, /getRecipientsByIds/);
 });
 
-test("organoleptic printing does not create or update numbered documents", () => {
+test("organoleptic printing allocates its own numbers without creating SJ or BAST", () => {
   const body = source.slice(source.indexOf("function printOrganolepticForms"), source.indexOf("function showRealization"));
-  assert.doesNotMatch(body, /api\(/);
+  assert.match(body, /docs\/organoleptic-numbers/);
+  assert.match(body, /const nomor=numbers\[recipientId\]/);
   assert.doesNotMatch(body, /docs\/create|mark-printed|counters/);
+  assert.match(previewSource, /kind==="ORGANOLEPTIC"\?"ORG":kind/);
 });
 
 test("organoleptic user data is inserted with textContent rather than HTML interpolation", () => {

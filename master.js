@@ -127,16 +127,16 @@ function init(){
   const counters=Array.isArray(cache.numbering)?cache.numbering:[];
   if(!counters.length){formSlot.append(el("p","dm-hint","Nomor dokumen belum dapat dimuat. Buka ulang Pengaturan untuk mencoba lagi."));return}
   for(const counter of counters){
-   if(!["SJ","BAST"].includes(counter.jenis))continue;
+   if(!["SJ","BAST","ORG"].includes(counter.jenis))continue;
    const current=Number(counter.next_number);
    if(!Number.isSafeInteger(current)||current<1)continue;
    const f=el("form","dm-form number-settings-form");f.dataset.kind=counter.jenis;
-   const heading=el("h4",null,counter.jenis==="SJ"?"Surat Jalan":"BAST");
+   const heading=el("h4",null,counter.jenis==="SJ"?"Surat Jalan":counter.jenis==="ORG"?"Formulir Uji Organoleptik":"BAST");
    const info=el("p","dm-form-group-description","Nomor awal terakhir: "+counter.start_number+" · Nomor berikutnya: "+current);
    const field=el("div","dm-field"),label=el("label",null,"Nomor berikutnya"),input=el("input");
    input.id="numberNext_"+counter.jenis;label.htmlFor=input.id;input.type="number";input.min=String(current);input.max="999999999";input.step="1";input.required=true;input.value=String(current);field.append(label,input);
    const pinField=el("div","dm-field"),pinLabel=el("label",null,"PIN konfirmasi"),pin=el("input");pin.id="numberPin_"+counter.jenis;pinLabel.htmlFor=pin.id;pin.type="password";pin.autocomplete="current-password";pin.required=true;pin.minLength=6;pin.maxLength=128;pinField.append(pinLabel,pin);
-   const save=el("button","dm-btn primary","Simpan nomor "+counter.jenis);save.type="submit";
+   const save=el("button","dm-btn primary","Simpan nomor "+(counter.jenis==="ORG"?"Organoleptik":counter.jenis));save.type="submit";
    f.append(heading,info,field,pinField,save);formSlot.append(f);
    f.onsubmit=async event=>{
     event.preventDefault();if(isBusy()||!f.reportValidity())return;
