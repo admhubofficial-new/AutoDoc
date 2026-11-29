@@ -60,7 +60,8 @@ jobs:
           persist-credentials: false
       - run: |
           psql -v ON_ERROR_STOP=1 -f tests/sql/organoleptic-bootstrap.sql
-          for f in supabase/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -f "$f"; done
-          psql -v ON_ERROR_STOP=1 -f tests/sql/organoleptic-seed.sql
-          psql -v ON_ERROR_STOP=1 -f docs/organoleptic-numbering-migration.pending.sql
+          for f in supabase/migrations/*.sql; do
+            if [ "$f" = "supabase/migrations/20261129135425_independent_organoleptic_numbering.sql" ]; then psql -v ON_ERROR_STOP=1 -f tests/sql/organoleptic-seed.sql; fi
+            psql -v ON_ERROR_STOP=1 -f "$f"
+          done
           psql -v ON_ERROR_STOP=1 -f tests/sql/organoleptic-assert.sql
