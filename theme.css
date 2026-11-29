@@ -653,7 +653,6 @@ body .workspace-pages .workspace-page .docs-submit-bar{position:static;backgroun
 .docs-shipping-details>summary{cursor:pointer;font-weight:650;padding-block:12px}
 .docs-create-layout .docs-kind-group{margin-top:16px}
 .docs-mobile-switch button[aria-pressed=true]{background:var(--color-primary);color:var(--color-surface);border-color:var(--color-primary)}
-.docs-preview-kinds{display:flex;gap:8px;flex-wrap:wrap}
 .docs-create-layout .docs-preview-selects{display:flex;flex-wrap:wrap;gap:8px}
 .docs-create-layout .docs-preview-panel{border-radius:var(--radius-card)}
 .docs-create-layout .docs-preview-paper{background:transparent}
@@ -737,8 +736,7 @@ body .workspace-pages .workspace-page .docs-create-layout .docs-submit-bar{
 .docs-create-layout .docs-page-count{margin:0;max-width:100%;overflow-wrap:anywhere}
 .docs-create-layout .docs-preview-pages{padding:12px}
 .docs-preview-pages .docs-preview-paper{box-shadow:0 1px 4px #19291b26}
-.docs-create-layout .docs-preview-kinds button{background:transparent;border:0;border-radius:0;border-bottom:3px solid transparent;color:var(--color-muted)}
-.docs-create-layout .docs-preview-kinds button[aria-pressed=true],.home-page .home-nav button[aria-current=page]{background:transparent;color:var(--color-primary);border-radius:0;box-shadow:inset 0 -3px var(--color-primary)}
+.home-page .home-nav button[aria-current=page]{background:transparent;color:var(--color-primary);border-radius:0;box-shadow:inset 0 -3px var(--color-primary)}
 @media(min-width:821px){
  .home-page .workspace-pages:has(.docs-view-create:not([hidden])){width:calc(100% - 32px);padding-block:12px}
  .workspace-page .docs-create-layout{height:calc(100dvh - 88px);grid-template-rows:minmax(0,1fr) auto;gap:0 12px;align-items:stretch}
@@ -818,8 +816,6 @@ body .workspace-pages .workspace-page .docs-create-layout .docs-submit-bar{paddi
  .workspace-page .docs-create-layout{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:0 10px}
  .docs-create-layout .docs-preview-tools{flex-basis:230px}
  .docs-create-layout .docs-preview-zoom input{width:68px}
- .docs-create-layout .docs-preview-kinds{gap:2px}
- .docs-create-layout .docs-preview-kinds button{padding-inline:7px;font-size:12px}
  .home-page .home-nav button[aria-current=page]{background:#e3f1e5;border-radius:6px 6px 0 0}
 }
 .docs-create-layout .docs-preview-head{padding-block:4px}
@@ -852,3 +848,10 @@ body .workspace-pages .workspace-page .docs-create-layout .docs-submit-bar{paddi
 @keyframes ui-confirm-in{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
 @media(max-width:480px){.ui-confirm{padding:22px;border-radius:16px}.ui-confirm-actions button{flex:1}.ui-toast-stack{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:calc(100vw - 24px)}}
 @media(prefers-reduced-motion:reduce){.ui-confirm[open],.ui-toast{animation:none}}
+
+/* Compact native preview picker, with keyboard and mobile system support. */
+.docs-create-layout .docs-preview-selects{width:auto;flex:0 0 auto;align-items:center}
+.docs-create-layout #docsPreviewKind{flex:none;width:90px;min-width:90px;max-width:90px;min-height:40px;padding:6px 8px;border:1px solid var(--color-border-strong);border-radius:8px;background:var(--color-surface);color:var(--color-primary);font-size:13px;font-weight:650;cursor:pointer}
+.docs-create-layout #docsPreviewKind:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
+.docs-create-layout .docs-preview-tools{flex:1 1 190px}
+@media(max-width:820px){.docs-create-layout .docs-preview-head{align-items:center;gap:6px}.docs-create-layout .docs-preview-tools{flex-basis:160px}.docs-create-layout #docsPreviewKind{width:76px;min-width:76px;max-width:76px}}

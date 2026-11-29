@@ -236,7 +236,7 @@ function renderCreateForm(){
     "<div class='docs-draft-line'><span id='docsDraftStatus' role='status' aria-live='polite'></span><button type='button' class='docs-btn' id='docsDiscardDraft'>Atur ulang draf</button></div>"+
    "</form><div id='docsCreateResult'></div>"+
   "</section>"+
-  "<section class='docs-preview-panel' id='docsPreviewDisclosure' aria-label='Pratinjau dokumen'><div class='docs-preview-content'><div class='docs-preview-head'><div class='docs-preview-selects'><div class='docs-preview-kinds' aria-label='Jenis dokumen pratinjau'></div><select hidden id='docsPreviewKind' aria-label='Jenis dokumen pratinjau'><option value='ALL'>All</option><option value='BAST'>BAST</option><option value='SJ' selected>SJ</option><option value='ORGANOLEPTIC'>Form</option></select></div><div class='docs-preview-tools'><div class='docs-page-controls'><button type='button' class='docs-btn' data-page-step='-1' aria-label='Halaman sebelumnya'>‹</button><span id='docsPreviewPageCount' class='docs-page-count'></span><button type='button' class='docs-btn' data-page-step='1' aria-label='Halaman berikutnya'>›</button></div><label class='docs-preview-zoom'>Ukuran <input id='docsZoom' type='range' min='25' max='100' step='5' value='100' aria-label='Ukuran lembar'><output for='docsZoom'>100%</output></label></div></div><p id='docsPreviewNumberStatus' class='docs-note' role='status'></p><button type='button' class='docs-btn' id='docsPreviewRetry' hidden>Coba lagi</button><div id='docsPreviewPages' class='docs-preview-pages' tabindex='0' role='region' aria-label='Lembar dokumen'></div></div></section>"+
+  "<section class='docs-preview-panel' id='docsPreviewDisclosure' aria-label='Pratinjau dokumen'><div class='docs-preview-content'><div class='docs-preview-head'><div class='docs-preview-selects'><select id='docsPreviewKind' aria-label='Jenis dokumen pratinjau'><option value='ALL'>All</option><option value='BAST'>BAST</option><option value='SJ' selected>SJ</option><option value='ORGANOLEPTIC'>Form</option></select></div><div class='docs-preview-tools'><div class='docs-page-controls'><button type='button' class='docs-btn' data-page-step='-1' aria-label='Halaman sebelumnya'>‹</button><span id='docsPreviewPageCount' class='docs-page-count'></span><button type='button' class='docs-btn' data-page-step='1' aria-label='Halaman berikutnya'>›</button></div><label class='docs-preview-zoom'>Ukuran <input id='docsZoom' type='range' min='25' max='100' step='5' value='100' aria-label='Ukuran lembar'><output for='docsZoom'>100%</output></label></div></div><p id='docsPreviewNumberStatus' class='docs-note' role='status'></p><button type='button' class='docs-btn' id='docsPreviewRetry' hidden>Coba lagi</button><div id='docsPreviewPages' class='docs-preview-pages' tabindex='0' role='region' aria-label='Lembar dokumen'></div></div></section>"+
  "<div class='docs-submit-bar'><div class='docs-submit-meta'><div id='docsOutputCount'></div><p id='docsPreflightSummary' data-state='incomplete' role='status' aria-live='polite'>Pilih minimal satu penerima untuk melanjutkan.</p></div><div class='docs-submit-actions'><button class='docs-btn primary' id='docsCreateButton' type='submit' form='docsCreateForm' disabled>Terbitkan Dokumen</button></div></div>"+
  "</div>";
  menuController?.render();
@@ -267,21 +267,6 @@ function renderCreateForm(){
  };
  previewToggle.onclick=()=>showPreview(true);
  editToggle.onclick=()=>showPreview(false);
- const kindSelect=$("#docsPreviewKind",target);
- const kindsHost=$(".docs-preview-kinds",target);
- for(const option of kindSelect.options){
-  const button=document.createElement("button");
-  button.type="button";
-  button.className="docs-btn";
-  button.dataset.previewKind=option.value;
-  button.textContent=option.textContent;
-  button.title=({ALL:"Semua dokumen",BAST:"Berita Acara Serah Terima",SJ:"Surat Jalan",ORGANOLEPTIC:"Formulir Uji Organoleptik"})[option.value]||option.textContent;
-  button.onclick=()=>{
-   kindSelect.value=option.value;
-   previewController?.updateLivePreview();
-  };
-  kindsHost.append(button);
- }
  const onFormEdit=event=>{
    if(event.target.closest(".daily-menu-card")||event.target.matches("#docsRecipientSearch, #docsRecipientGroup"))return;
    if(["docsDriver","docsVehicle"].includes(event.target.id))event.target.dataset.transportOverride="true";
