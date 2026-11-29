@@ -165,7 +165,8 @@ function renderLivePreview(){
  const issued=existing.get(issueKind+":"+String(recipient.id));
  let number=issueKind==="ORG"?(numberContext?.organoleptic||[]).find(row=>String(row.recipient_id)===String(recipient.id))?.nomor_lengkap||"":issued?.nomor_lengkap||"";
  const anchor=existing.get("SJ:"+String(recipient.id))?.nomor_lengkap||existing.get("BAST:"+String(recipient.id))?.nomor_lengkap||(numberContext?.organoleptic||[]).find(row=>String(row.recipient_id)===String(recipient.id))?.nomor_lengkap;
- const sequence=anchor?Number(String(anchor).split("/")[0]):next++;
+ const anchorSequence=Number(String(anchor||"").split("/")[0]);
+  const sequence=Number.isSafeInteger(anchorSequence)&&anchorSequence>0?anchorSequence:next++;
  if(!number&&(issueKind==="ORG"||kinds.includes(issueKind))&&month&&settings.kode_sppg&&Number.isSafeInteger(sequence)&&sequence>0){
   number=String(sequence).padStart(3,"0")+"/"+issueKind+"/"+settings.kode_sppg+"/"+month+"/"+date.slice(0,4);
  }

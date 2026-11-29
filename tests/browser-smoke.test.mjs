@@ -156,7 +156,7 @@ test("desktop and mobile sidebar controls work, and creation preview follows rec
     await page.locator("#docsShippingDisclosure > summary").click();
     await page.locator("input[name='recipient']").check();
     const preview = page.frameLocator("#docsPreviewFrame").locator("body");
-    await preview.getByText(/1053\/SJ\/SPPG-UJI\//).waitFor();
+    await preview.getByText(/1055\/SJ\/SPPG-UJI\//).waitFor();
     await page.locator("#docsDriver").fill("Pengemudi Browser Test");
     await preview.getByText("Pengemudi Browser Test", { exact: false }).waitFor();
     assert.equal(app.writes.some(item => item.route === "docs/create"), false);
