@@ -8,7 +8,7 @@
 - Pada **Buat Dokumen**, pilih tanggal rencana menu. Tanggal distribusi ikut menyesuaikan.
 - Input cepat untuk satu tanggal atau gunakan perencana untuk menyimpan sampai 20 tanggal sekaligus. Satu tanggal memuat maksimal delapan komponen, dengan urutan yang dipertahankan.
 - Jika tanggal sudah mempunyai rencana, perubahan menu harus disimpan sebelum terbit. Tanggal lampau dengan rencana tersimpan hanya baca; riwayat tersedia dari Arsip.
-- Pilih waktu makan (pagi/siang/sore), tujuan distribusi, dan jenis surat SJ/BAST. Organoleptik memiliki nomor ORG tersendiri. Atur nomor berikutnya di Data Master dengan PIN konfirmasi. Pratinjau memperkirakan nomor; nomor final dialokasikan saat pertama membuka cetak dan digunakan kembali ketika cetak ulang. Nomor lama yang sebelumnya mengikuti SJ dipertahankan.
+- Pilih waktu makan (pagi/siang/sore), tujuan distribusi, dan jenis surat SJ/BAST. Satu nomor urut digunakan untuk paket BAST, SJ dan ORG pada tujuan yang sama. Atur nomor paket di Data Master dengan PIN. Organoleptik diterbitkan bersama dokumen jika dipilih; cetak paket mengurutkan BAST, SJ, ORG per tujuan. Nomor historis tidak diubah.
 - Detail petugas, pengemudi, kendaraan dan jam berangkat bersifat opsional. Periksa pengemudi dan kendaraan yang terisi dari default Data Master; ubah bila diperlukan sebelum distribusi disiapkan.
 - Periksa pratinjau, jumlah tujuan dan porsi, lalu pilih Terbitkan Dokumen. Nomor pratinjau baru adalah perkiraan; nomor resmi diberikan server.
 

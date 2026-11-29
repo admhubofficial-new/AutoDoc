@@ -549,7 +549,7 @@ async function handleNumberingSave(request: Request): Promise<Response> {
   if (body.jenis !== "SJ" && body.jenis !== "BAST" && body.jenis !== "ORG") throw new AppError(400, "Jenis dokumen tidak valid.");
   if (typeof body.next_number !== "number" || !Number.isSafeInteger(body.next_number) || body.next_number < 1 || body.next_number > 999999999) throw new AppError(400, "Nomor harus bilangan bulat 1 sampai 999999999.");
   await verifyMutationPin(request, body.token, "ubah_nomor_dokumen");
-  const data = await rpc<unknown>("ubah_nomor_awal", { p_jenis: body.jenis, p_nomor_awal_baru: body.next_number });
+  const data = await rpc<unknown>("autodoc_set_bundle_number", { p_next: body.next_number });
   return respond(request, { success: true, data });
 }
 
@@ -957,6 +957,8 @@ async function handleDocsCreate(request: Request): Promise<Response> {
 
   if (!validIsoDate(body.tanggal)) throw new AppError(400, "Tanggal distribusi tidak valid.");
   const recipientIds = uuidList(body.recipient_ids, 100, "penerima");
+  if (body.include_organoleptic !== undefined && typeof body.include_organoleptic !== "boolean") throw new AppError(400, "Pilihan organoleptik tidak valid.");
+  const includeOrganoleptic = body.include_organoleptic === true;
   const recipientMenuItems: Record<string, string[]> = {};
   if (body.recipient_menu_items !== undefined) {
     if (!body.recipient_menu_items || typeof body.recipient_menu_items !== "object" || Array.isArray(body.recipient_menu_items)) {
@@ -1114,48 +1116,33 @@ async function handleDocsCreate(request: Request): Promise<Response> {
         total_porsi: Number(recipient.total_porsi ?? 0),
       },
     };
-    return documentKinds.map((jenis) => ({
-      recipientId: String(recipient.id),
-      jenis,
-      snapshot,
-    }));
+    return [{ recipientId: String(recipient.id), snapshot }];
   });
 
   const results: Array<Record<string, unknown>> = [];
   const failures: Array<Record<string, unknown>> = [];
-  let cursor = 0;
-  const workers = Array.from({ length: Math.min(4, tasks.length) }, async () => {
-    while (true) {
-      const index = cursor++;
-      if (index >= tasks.length) return;
-      const task = tasks[index];
-      try {
-        const result = await rpc<Record<string, unknown>>("buat_dokumen_dengan_nomor", {
-          p_distribution_id: String(distribution.id),
-          p_recipient_id: task.recipientId,
-          p_jenis: task.jenis,
-          p_snapshot_json: task.snapshot,
-        });
-        results.push({ ...result, jenis: task.jenis, recipient_id: task.recipientId });
-      } catch (error) {
-        failures.push({
-          jenis: task.jenis,
-          recipient_id: task.recipientId,
-          message: error instanceof Error ? error.message : "Gagal membuat dokumen.",
-        });
-      }
+  const requestedKinds = [...documentKinds, ...(includeOrganoleptic ? ["ORG"] : [])];
+  for (const task of tasks) {
+    try {
+      const result = await rpc<Array<Record<string, unknown>>>("autodoc_issue_recipient_bundle", {
+        p_distribution_id: String(distribution.id), p_recipient_id: task.recipientId,
+        p_kinds: requestedKinds, p_snapshot_json: task.snapshot,
+      });
+      results.push(...result.map(row => ({ ...row, recipient_id: task.recipientId })));
+    } catch (error) {
+      failures.push(...requestedKinds.map(jenis => ({ jenis, recipient_id: task.recipientId,
+        message: error instanceof Error ? error.message : "Gagal membuat dokumen." })));
     }
-  });
-  await Promise.all(workers);
+  }
 
   return respond(request, {
     success: failures.length === 0,
     distribution_id: distribution.id,
     tanggal: distribution.tanggal ?? body.tanggal,
-    requested: tasks.length,
+    requested: tasks.length * requestedKinds.length,
     berhasil: results.length,
     gagal: failures.length,
-    selected_document_kinds: documentKinds,
+    selected_document_kinds: requestedKinds,
     documents: results,
     errors: failures,
     message: failures.length === 0

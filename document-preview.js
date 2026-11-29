@@ -112,7 +112,7 @@ function renderLivePreview(){
  const hasPreview=recipients.length>0&&!!kind&&contextReady();
  if(hasPreview)loadNumbers(date);
  const existing=new Map((numberContext?.existing||[]).map(doc=>[doc.jenis+":"+String(doc.recipient_id||doc.snapshot_json?.penerima?.id),doc]));
- const next=Object.fromEntries((numberContext?.counters||[]).filter(row=>row.locked).map(row=>[row.jenis,Number(row.next_number)]));
+ let next=Math.max(0,...(numberContext?.counters||[]).filter(row=>row.locked).map(row=>Number(row.next_number)));
  const month=["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"][Number(date.slice(5,7))-1];
  const previewStatus=$("#docsPreviewNumberStatus",getModal());
  const waiting=recipients.length>0&&!!kind&&(!contextReady()||hasPreview&&!numberContext&&!numberError);
@@ -164,8 +164,10 @@ function renderLivePreview(){
  const issueKind=kind==="ORGANOLEPTIC"?"ORG":kind;
  const issued=existing.get(issueKind+":"+String(recipient.id));
  let number=issueKind==="ORG"?(numberContext?.organoleptic||[]).find(row=>String(row.recipient_id)===String(recipient.id))?.nomor_lengkap||"":issued?.nomor_lengkap||"";
- if(!number&&(issueKind==="ORG"||kinds.includes(issueKind))&&month&&settings.kode_sppg&&Number.isSafeInteger(next[issueKind])&&next[issueKind]>0){
-  number=String(next[issueKind]++).padStart(3,"0")+"/"+issueKind+"/"+settings.kode_sppg+"/"+month+"/"+date.slice(0,4);
+ const anchor=existing.get("SJ:"+String(recipient.id))?.nomor_lengkap||existing.get("BAST:"+String(recipient.id))?.nomor_lengkap||(numberContext?.organoleptic||[]).find(row=>String(row.recipient_id)===String(recipient.id))?.nomor_lengkap;
+ const sequence=anchor?Number(String(anchor).split("/")[0]):next++;
+ if(!number&&(issueKind==="ORG"||kinds.includes(issueKind))&&month&&settings.kode_sppg&&Number.isSafeInteger(sequence)&&sequence>0){
+  number=String(sequence).padStart(3,"0")+"/"+issueKind+"/"+settings.kode_sppg+"/"+month+"/"+date.slice(0,4);
  }
  if(kind==="ORGANOLEPTIC"){
   const archived=existing.get("SJ:"+String(recipient.id))?.snapshot_json||existing.get("BAST:"+String(recipient.id))?.snapshot_json;const archivedItems=archived?.distribusi?.menu_items;const actualMenu=Array.isArray(archivedItems)?archivedItems.map(i=>typeof i==="string"?i:String(i?.nama_komponen||"")).filter(Boolean):menu;const args=[archived?.penerima||recipient,date,actualMenu,archived?.sppg||settings,number,archived?.distribusi?.waktu_makan||mealTime];const key="ORG:"+JSON.stringify(args);if(frameKeys.get(frame)!==key){frameKeys.set(frame,key);renderOrganolepticPreview(frame,...args);}

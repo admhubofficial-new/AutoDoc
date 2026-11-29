@@ -34,7 +34,7 @@ Database saat ini mempunyai **15 tabel aplikasi** pada schema `public`:
 
 Seluruh 15 tabel mengaktifkan RLS. Tidak ada policy tabel aplikasi untuk `anon` atau `authenticated`, dan kedua role tersebut tidak memiliki grant tabel. Akses data aplikasi dilakukan oleh backend tepercaya menggunakan kredensial server-side. Jangan membuka akses tabel dari browser atau menambahkan policy publik hanya untuk menghilangkan peringatan advisor.
 
-Nomor SJ, BAST dan ORG memakai counter terpisah. Penerbitan nomor menggunakan RPC PostgreSQL atomik; penyimpanan distribusi/menu dan realisasi BAST menggunakan RPC agar data terkait konsisten. Snapshot dokumen yang sudah diterbitkan dilindungi dari perubahan.
+Nomor baru SJ, BAST dan ORG menggunakan satu high-water mark bersama, dengan tiga baris counter kompatibilitas disinkronkan. Penerbitan nomor menggunakan RPC PostgreSQL atomik; penyimpanan distribusi/menu dan realisasi BAST menggunakan RPC agar data terkait konsisten. Snapshot dokumen yang sudah diterbitkan dilindungi dari perubahan.
 
 ### Storage
 
@@ -53,7 +53,7 @@ Jangan mengubah bucket, policy Storage, atau URL logo sebelum memeriksa referens
 - Rencana menu: daily_menu_plans, satu tanggal satu rencana, 1–8 komponen untuk rencana tersimpan, batch maksimal 20 tanggal hari ini/mendatang, pemeriksaan expected_updated_at.
 - RPC autodoc_save_daily_plans dan autodoc_prepare_distribution menggunakan advisory lock per tanggal. Persiapan mengunci menu, waktu makan dan detail transportasi; konflik dikembalikan sebagai HTTP 409. Data terkunci digunakan kembali bila penerbitan parsial.
 - RPC buat_dokumen_dengan_nomor mengalokasikan nomor SJ/BAST atomik dengan counter terpisah; unique index tetap berlaku. Nomor tidak direset ketika riwayat dihapus.
-- Snapshot immutable menyimpan identitas, penerima, porsi dan distribusi historis. Organoleptik memakai counter ORG sendiri, dialokasikan atomik saat cetak pertama; tidak mengubah counter atau status SJ/BAST.
+- Snapshot immutable menyimpan identitas, penerima, porsi dan distribusi historis. Penerbitan paket per tujuan atomik, mencakup ORG bila dipilih; nomor lama tidak ditulis ulang.
 - Transportasi: default_pengiriman pada record aktif, urutan urutan lalu nama/pelat; database mencegah record gabungan, duplikasi ter-normalisasi, default nonaktif dan gabungan default yang melampaui batas.
 - Draf v4 membedakan transportasi default dari penggantian manual, menyimpan versi menu serta baris perencana yang belum tersimpan. Jangan menimpa rencana yang lebih baru.
 - Realisasi BAST memakai RPC simpan_realisasi_bast; penghapusan riwayat memakai hapus_riwayat_distribusi dengan PIN ulang dan audit.

@@ -413,3 +413,5 @@ test("Word template keeps document wording and dynamic snapshot values", () => {
     assert.ok(bast.includes(wording), wording);
   }
 });
+
+test("issued organoleptic enters archive and combined print is grouped BAST, SJ, ORG",()=>{assert.match(source,/include_organoleptic:includeOrganoleptic/);assert.match(source,/currentDistribution\?\.organoleptic_numbers/);assert.match(source,/\["BAST","SJ","ORG"\]/);assert.match(source,/data-org-index/);assert.match(source,/docsPrintBundle/);});

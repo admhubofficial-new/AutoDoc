@@ -126,23 +126,23 @@ function init(){
  function renderNumbering(){
   const counters=Array.isArray(cache.numbering)?cache.numbering:[];
   if(!counters.length){formSlot.append(el("p","dm-hint","Nomor dokumen belum dapat dimuat. Buka ulang Pengaturan untuk mencoba lagi."));return}
-  for(const counter of counters){
-   if(!["SJ","BAST","ORG"].includes(counter.jenis))continue;
+  const valid=counters.filter(row=>["SJ","BAST","ORG"].includes(row.jenis)&&row.locked).sort((a,b)=>Number(b.next_number)-Number(a.next_number));
+  for(const counter of valid.slice(0,1)){
    const current=Number(counter.next_number);
    if(!Number.isSafeInteger(current)||current<1)continue;
    const f=el("form","dm-form number-settings-form");f.dataset.kind=counter.jenis;
-   const heading=el("h4",null,counter.jenis==="SJ"?"Surat Jalan":counter.jenis==="ORG"?"Formulir Uji Organoleptik":"BAST");
+   const heading=el("h4",null,"Nomor paket BAST · Surat Jalan · Organoleptik");
    const info=el("p","dm-form-group-description","Nomor awal terakhir: "+counter.start_number+" · Nomor berikutnya: "+current);
    const field=el("div","dm-field"),label=el("label",null,"Nomor berikutnya"),input=el("input");
    input.id="numberNext_"+counter.jenis;label.htmlFor=input.id;input.type="number";input.min=String(current);input.max="999999999";input.step="1";input.required=true;input.value=String(current);field.append(label,input);
    const pinField=el("div","dm-field"),pinLabel=el("label",null,"PIN konfirmasi"),pin=el("input");pin.id="numberPin_"+counter.jenis;pinLabel.htmlFor=pin.id;pin.type="password";pin.autocomplete="current-password";pin.required=true;pin.minLength=6;pin.maxLength=128;pinField.append(pinLabel,pin);
-   const save=el("button","dm-btn primary","Simpan nomor "+(counter.jenis==="ORG"?"Organoleptik":counter.jenis));save.type="submit";
+   const save=el("button","dm-btn primary","Simpan nomor paket");save.type="submit";
    f.append(heading,info,field,pinField,save);formSlot.append(f);
    f.onsubmit=async event=>{
     event.preventDefault();if(isBusy()||!f.reportValidity())return;
     const next=Number(input.value);if(!Number.isSafeInteger(next)||next<current||next>999999999){msg("Nomor tidak boleh lebih rendah dari "+current,true);return}
     if(next===current){pin.value="";msg("Nomor tidak berubah.");return}
-    if(!confirm("Ubah nomor berikutnya "+counter.jenis+" dari "+current+" menjadi "+next+"? Nomor yang dilewati tidak akan dipakai ulang."))return;
+    if(!confirm("Ubah nomor berikutnya untuk semua jenis dokumen dari "+current+" menjadi "+next+"? Nomor yang dilewati tidak akan dipakai ulang."))return;
     const token=pin.value;pin.value="";saving=true;f.inert=true;save.disabled=true;
     try{await api("master/numbering",{jenis:counter.jenis,next_number:next,token});await load();if(table.dataset.state==="error")msg("Nomor tersimpan, tetapi daftar belum dapat diperbarui. Coba lagi.",true,"error");else msg("Nomor berikutnya berhasil diperbarui.");window.dispatchEvent(new Event("autodoc:data-changed"))}
     catch(error){msg(error.message||"Nomor gagal diperbarui. Muat ulang dan coba lagi.",true);save.disabled=false}
