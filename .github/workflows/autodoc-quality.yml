@@ -62,8 +62,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/sql/organoleptic-bootstrap.sql
           for f in supabase/migrations/*.sql; do
             if [ "$f" = "supabase/migrations/20261129135425_independent_organoleptic_numbering.sql" ]; then psql -v ON_ERROR_STOP=1 -f tests/sql/organoleptic-seed.sql; fi
+            if [ "$f" = "supabase/migrations/20261129143026_shared_recipient_bundle_numbering.sql" ]; then psql -v ON_ERROR_STOP=1 -f tests/sql/organoleptic-assert.sql; fi
             psql -v ON_ERROR_STOP=1 -f "$f"
           done
-          psql -v ON_ERROR_STOP=1 -f tests/sql/organoleptic-assert.sql
-          psql -v ON_ERROR_STOP=1 -f docs/bundle-numbering-migration.pending.sql
           psql -v ON_ERROR_STOP=1 -f tests/sql/bundle-assert.sql
