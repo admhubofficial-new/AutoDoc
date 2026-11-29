@@ -546,7 +546,7 @@ async function handleNumberingSave(request: Request): Promise<Response> {
   if (request.method !== "POST") throw new AppError(405, "Metode tidak diizinkan.");
   if (!(await validSession(request))) throw new AppError(401, "Sesi berakhir. Silakan masuk kembali.");
   const body = await readJson(request);
-  if (body.jenis !== "SJ" && body.jenis !== "BAST") throw new AppError(400, "Jenis dokumen tidak valid.");
+  if (body.jenis !== "SJ" && body.jenis !== "BAST" && body.jenis !== "ORG") throw new AppError(400, "Jenis dokumen tidak valid.");
   if (typeof body.next_number !== "number" || !Number.isSafeInteger(body.next_number) || body.next_number < 1 || body.next_number > 999999999) throw new AppError(400, "Nomor harus bilangan bulat 1 sampai 999999999.");
   await verifyMutationPin(request, body.token, "ubah_nomor_dokumen");
   const data = await rpc<unknown>("ubah_nomor_awal", { p_jenis: body.jenis, p_nomor_awal_baru: body.next_number });
@@ -1253,6 +1253,7 @@ async function handleDocsList(request: Request): Promise<Response> {
     }).toString(),
   )]);
   (distribution as Record<string, unknown>).menu_items = menuItems;
+  distribution.organoleptic_numbers = await supabaseRequest<Array<Record<string, unknown>>>("organoleptic_numbers?" + new URLSearchParams({select:"recipient_id,nomor_lengkap",distribution_id:"eq."+String(distribution.id),limit:"100"}).toString());
   if(url.searchParams.get("preview")==="true") return respond(request,{distribution,documents:docs});
   const bastIds = docs.filter((doc) => doc.jenis === "BAST").map((doc) => String(doc.id));
   if (bastIds.length) {
@@ -1287,6 +1288,18 @@ async function handleDocsList(request: Request): Promise<Response> {
     }
   }
   return respond(request, { distribution, documents: docs });
+}
+
+async function handleOrganolepticNumbers(request: Request): Promise<Response> {
+  if (request.method !== "POST") throw new AppError(405, "Metode tidak diizinkan.");
+  if (!(await validSession(request))) throw new AppError(401, "Sesi berakhir. Silakan masuk kembali.");
+  const body = await readJson(request);
+  const ids = uuidList(body.recipient_ids, 100, "penerima");
+  const distributionIds = uuidList([body.distribution_id], 1, "distribusi");
+  const numbers = await rpc<Record<string, string>>("autodoc_allocate_organoleptic", {
+    p_distribution_id: distributionIds[0], p_recipient_ids: ids,
+  });
+  return respond(request, { numbers });
 }
 
 async function handleDocsMarkPrinted(request: Request): Promise<Response> {
@@ -2414,6 +2427,7 @@ Deno.serve(async (request: Request) => {
       case "docs/days": return await handleDocsDays(request);
       case "docs/delete-history": return await handleDocsDeleteHistory(request);
       case "docs/list": return await handleDocsList(request);
+      case "docs/organoleptic-numbers": return await handleOrganolepticNumbers(request);
       case "docs/mark-printed": return await handleDocsMarkPrinted(request);
       case "docs/realization": return await handleDocsRealization(request);
       default: return respond(request, { message: "Endpoint tidak ditemukan." }, 404);

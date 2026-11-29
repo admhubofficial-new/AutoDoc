@@ -37,3 +37,30 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npx --no-install playwright-core install --with-deps chromium
       - run: npm run test:browser
+
+  organoleptic-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: ci-only
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          psql -v ON_ERROR_STOP=1 -f tests/sql/organoleptic-bootstrap.sql
+          for f in supabase/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -f "$f"; done
+          psql -v ON_ERROR_STOP=1 -f tests/sql/organoleptic-seed.sql
+          psql -v ON_ERROR_STOP=1 -f docs/organoleptic-numbering-migration.pending.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/organoleptic-assert.sql

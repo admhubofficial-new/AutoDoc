@@ -48,7 +48,7 @@ Pertahankan pola modul IIFE dan API publik window.AutoDoc... yang sudah digunaka
 3. Pertahankan menu utama Beranda, Buat Dokumen, Arsip, dan Data Master.
 4. documents.snapshot_json adalah rekaman historis. Dokumen lama harus tetap memakai snapshot ketika diterbitkan, bukan Data Master terbaru.
 5. Penerbitan parsial harus dapat dilanjutkan tanpa menggandakan nomor dokumen yang sudah berhasil terbit.
-6. Formulir uji organoleptik adalah keluaran cetak operasional tersendiri; jangan membuatnya mengonsumsi nomor SJ/BAST atau mengubah status dokumen.
+6. Formulir uji organoleptik adalah keluaran cetak operasional tersendiri dengan counter ORG; jangan membuatnya mengonsumsi nomor SJ/BAST atau mengubah status dokumen.
 7. Jangan menghapus bucket, kolom, RPC, indeks, atau data yang tampak tidak digunakan sebelum semua referensi frontend/backend, migrasi, dan kebutuhan operasional diperiksa.
 8. Jangan mengubah isi/format cetak tanpa uji A4, page break, margin, tanda tangan, teks panjang, dan Save as PDF.
 9. Pertahankan hasil P0–P4; perubahan dokumentasi tidak boleh mengubah logika bisnis.
