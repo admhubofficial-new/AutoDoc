@@ -107,10 +107,6 @@ function renderLivePreview(){
  const visibleKinds=mode==="ALL"?orderedKinds:mode?[mode]:[];
  const entries=recipients.flatMap(recipient=>visibleKinds.map(kind=>({recipient,kind,key:String(recipient.id)+":"+kind})));
  if(kindSelect){kindSelect.value=mode;Array.from(kindSelect.options).forEach(option=>{option.disabled=!modes.includes(option.value)});}
- for(const button of getModal().querySelectorAll("[data-preview-kind]")){
-  button.disabled=!modes.includes(button.dataset.previewKind);
-  button.setAttribute("aria-pressed",String(button.dataset.previewKind===mode && !button.disabled));
- }
  const distribution=readDistributionForm();
  const date=distribution.tanggal||today();
  const hasPreview=entries.length>0&&contextReady();
