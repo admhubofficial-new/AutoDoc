@@ -198,8 +198,8 @@
       }
 
       function showLogin() {
-        window.AutoDocNotifications.reset();
         finishAuthBootstrap();
+        window.AutoDocNotifications.reset();
         if(window.AutoDocMaster?.resetSession)window.AutoDocMaster.resetSession();
         else window.AutoDocMaster?.close(false);
         if(window.AutoDocDocuments?.resetSession)window.AutoDocDocuments.resetSession();
