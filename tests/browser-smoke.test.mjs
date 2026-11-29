@@ -156,7 +156,7 @@ test("desktop and mobile sidebar controls work, and creation preview follows rec
     await page.locator("#docsShippingDisclosure > summary").click();
     await page.locator("input[name='recipient']").check();
     const preview = page.frameLocator("#docsPreviewFrame").locator("body");
-    await preview.getByText(/1053\/SJ\/SPPG-UJI\//).waitFor();
+    await preview.getByText(/1055\/SJ\/SPPG-UJI\//).waitFor();
     await page.locator("#docsDriver").fill("Pengemudi Browser Test");
     await preview.getByText("Pengemudi Browser Test", { exact: false }).waitFor();
     assert.equal(app.writes.some(item => item.route === "docs/create"), false);
@@ -738,16 +738,15 @@ test("v3 number configuration requires explicit PIN and confirmation", async () 
   await page.locator('[data-home-nav="master"]').click();
   await page.locator(".dm-data-row").waitFor();
   await page.getByRole("button",{name:"Nomor dokumen",exact:true}).click();
-  assert.equal(await page.locator("#numberNext_SJ").inputValue(),"1053");
   assert.equal(await page.locator("#numberNext_BAST").inputValue(),"1055");
-  await page.locator("#numberNext_SJ").fill("1052");
-  assert.equal(await page.locator("#numberNext_SJ").evaluate(input=>input.checkValidity()),false);
-  await page.locator("#numberNext_SJ").fill("1100");
-  await page.locator("#numberPin_SJ").fill("123456");
+  await page.locator("#numberNext_BAST").fill("1052");
+  assert.equal(await page.locator("#numberNext_BAST").evaluate(input=>input.checkValidity()),false);
+  await page.locator("#numberNext_BAST").fill("1100");
+  await page.locator("#numberPin_BAST").fill("123456");
   page.once("dialog",dialog=>dialog.accept());
-  await page.getByRole("button",{name:"Simpan nomor SJ"}).click();
+  await page.getByRole("button",{name:"Simpan nomor paket"}).click();
   await page.waitForFunction(()=>document.querySelector(".dm-msg")?.textContent.includes("Nomor berikutnya berhasil"));
-  assert.deepEqual(app.writes.find(item=>item.route==="master/numbering").body,{jenis:"SJ",next_number:1100,token:"123456"});
+  assert.deepEqual(app.writes.find(item=>item.route==="master/numbering").body,{jenis:"BAST",next_number:1100,token:"123456"});
   assert.deepEqual(app.errors,[]);
  }finally{await app.context.close()}
 });
@@ -865,5 +864,5 @@ test("P1: database defaults replace untouched draft values and preserve manual o
 
 
 test("P3: unchanged preview preserves iframe identity and retry reloads number context",async()=>{
- const app=await openApp({apiFailures:{"master/list?preview=true":1}});try{const page=app.page;await page.locator('[data-home-nav="print"]').click();await page.locator("input[name=recipient]").first().waitFor({state:"attached"});await page.waitForFunction(()=>!document.querySelector("#docsAddMenuItem").disabled);await page.locator("input[name=recipient]").first().check();await page.locator("#docsPreviewRetry").waitFor();await page.locator("#docsPreviewRetry").click();await page.frameLocator("#docsPreviewFrame").getByText("1053/SJ/SPPG-UJI",{exact:false}).waitFor();await page.locator("#docsPreviewFrame").evaluate(frame=>frame.dataset.p3Identity="preserved");await page.locator("#docsDriver").dispatchEvent("input");await page.waitForTimeout(100);assert.equal(await page.locator("#docsPreviewFrame").getAttribute("data-p3-identity"),"preserved");assert.equal(app.writes.some(w=>w.route==="docs/create"),false);assert.deepEqual(app.errors,[])}finally{await app.context.close()}
+ const app=await openApp({apiFailures:{"master/list?preview=true":1}});try{const page=app.page;await page.locator('[data-home-nav="print"]').click();await page.locator("input[name=recipient]").first().waitFor({state:"attached"});await page.waitForFunction(()=>!document.querySelector("#docsAddMenuItem").disabled);await page.locator("input[name=recipient]").first().check();await page.locator("#docsPreviewRetry").waitFor();await page.locator("#docsPreviewRetry").click();await page.frameLocator("#docsPreviewFrame").getByText("1055/SJ/SPPG-UJI",{exact:false}).waitFor();await page.locator("#docsPreviewFrame").evaluate(frame=>frame.dataset.p3Identity="preserved");await page.locator("#docsDriver").dispatchEvent("input");await page.waitForTimeout(100);assert.equal(await page.locator("#docsPreviewFrame").getAttribute("data-p3-identity"),"preserved");assert.equal(app.writes.some(w=>w.route==="docs/create"),false);assert.deepEqual(app.errors,[])}finally{await app.context.close()}
 });

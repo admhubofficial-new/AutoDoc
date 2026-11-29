@@ -388,9 +388,9 @@ async function createDocs(event){
  const includeOrganoleptic=$("#docsIncludeOrganoleptic",modal)?.checked===true;
  const menuItems=readMenuComponents();
  if(menuItems.length>8){status("Menu Hari Ini maksimal 8 komponen.",true);return}
- const body={...readDistributionForm(),jenis_dokumen:kinds,recipient_ids:selected};
+ const body={...readDistributionForm(),jenis_dokumen:kinds,include_organoleptic:includeOrganoleptic,recipient_ids:selected};
  if(!body.tanggal){status("Tanggal distribusi wajib diisi.",true);$("#docsDate",modal)?.focus();return}
- if(!window.confirm("Terbitkan "+(selected.length*kinds.length)+" dokumen untuk "+selected.length+" penerima pada "+body.tanggal+"? Nomor resmi baru dialokasikan setelah konfirmasi."))return;
+ if(!window.confirm("Terbitkan "+(selected.length*(kinds.length+(includeOrganoleptic?1:0)))+" dokumen untuk "+selected.length+" penerima pada "+body.tanggal+"? Nomor resmi baru dialokasikan setelah konfirmasi."))return;
  publishing=true;
  const button=$("#docsCreateButton",modal);button.disabled=true;button.textContent="Menerbitkan dokumen...";
  status("Menerbitkan dokumen dan mengonfirmasi hasil dari server...",false,"loading");
@@ -440,10 +440,11 @@ async function loadHistory(date){
  const target=$(".docs-view-history",modal);if(!target)return;
  const chosen=date||($("#docsHistoryDate",modal)?.value)||today();
  currentDocs=[];currentDistribution=null;
-  target.innerHTML="<section class='docs-distribution-detail' aria-labelledby='docsDetailTitle'><header class='docs-detail-context'><div><p class='docs-detail-breadcrumb'>Arsip distribusi / Detail distribusi</p><h3 id='docsDetailTitle'>Detail Distribusi</h3><p class='docs-note'>Periksa dokumen pada tanggal ini. Aksi cetak tersedia terpisah dari pengelolaan arsip.</p></div><button type='button' class='docs-btn' id='docsBackToDays'>Kembali ke daftar distribusi</button></header><div class='docs-history-top'><div class='docs-field'><label for='docsHistoryDate'>Tanggal distribusi</label><input id='docsHistoryDate' type='date' value='"+esc(chosen)+"'></div><button type='button' class='docs-btn primary' id='docsLoadHistory'>Tampilkan</button></div><section class='docs-print-area' aria-labelledby='docsPrintAreaTitle'><div><h4 id='docsPrintAreaTitle'>Aksi cetak</h4><p class='docs-note'>Cetak ulang satu atau beberapa dokumen pada distribusi ini.</p></div><div class='docs-print-bulk' id='docsPrintBulk'><span class='docs-print-bulk-label'>Cetak massal</span><button type='button' class='docs-btn' id='docsPrintSj' disabled>Semua Surat Jalan</button><button type='button' class='docs-btn' id='docsPrintBast' disabled>Semua BAST</button><button type='button' class='docs-btn' id='docsPrintOrganoleptic' disabled>Semua Uji Organoleptik</button></div><div class='docs-print-selection' id='docsPrintSelection'><label><input type='checkbox' id='docsPrintSelectAll' disabled> Pilih semua dokumen</label><span id='docsPrintSelectionCount'>0 dipilih</span><button type='button' class='docs-btn primary' id='docsPrintSelected' disabled>Cetak dipilih</button></div><div id='docsPrintSelectedSlot'></div></section><div id='docsDistributionMeta' class='docs-note'></div><div class='docs-list' id='docsList'></div></section>";
+  target.innerHTML="<section class='docs-distribution-detail' aria-labelledby='docsDetailTitle'><header class='docs-detail-context'><div><p class='docs-detail-breadcrumb'>Arsip distribusi / Detail distribusi</p><h3 id='docsDetailTitle'>Detail Distribusi</h3><p class='docs-note'>Periksa dokumen pada tanggal ini. Aksi cetak tersedia terpisah dari pengelolaan arsip.</p></div><button type='button' class='docs-btn' id='docsBackToDays'>Kembali ke daftar distribusi</button></header><div class='docs-history-top'><div class='docs-field'><label for='docsHistoryDate'>Tanggal distribusi</label><input id='docsHistoryDate' type='date' value='"+esc(chosen)+"'></div><button type='button' class='docs-btn primary' id='docsLoadHistory'>Tampilkan</button></div><section class='docs-print-area' aria-labelledby='docsPrintAreaTitle'><div><h4 id='docsPrintAreaTitle'>Aksi cetak</h4><p class='docs-note'>Cetak ulang satu atau beberapa dokumen pada distribusi ini.</p></div><div class='docs-print-bulk' id='docsPrintBulk'><span class='docs-print-bulk-label'>Cetak massal</span><button type='button' class='docs-btn primary' id='docsPrintBundle' disabled>Cetak paket per tujuan</button><button type='button' class='docs-btn' id='docsPrintSj' disabled>Semua Surat Jalan</button><button type='button' class='docs-btn' id='docsPrintBast' disabled>Semua BAST</button><button type='button' class='docs-btn' id='docsPrintOrganoleptic' disabled>Semua Uji Organoleptik</button></div><div class='docs-print-selection' id='docsPrintSelection'><label><input type='checkbox' id='docsPrintSelectAll' disabled> Pilih semua dokumen</label><span id='docsPrintSelectionCount'>0 dipilih</span><button type='button' class='docs-btn primary' id='docsPrintSelected' disabled>Cetak dipilih</button></div><div id='docsPrintSelectedSlot'></div></section><div id='docsDistributionMeta' class='docs-note'></div><div class='docs-list' id='docsList'></div></section>";
  $("#docsBackToDays",target).onclick=()=>{if(leaveHistory())loadDistributions().catch(e=>status(e.message,true))};
  $("#docsLoadHistory",target).onclick=()=>{if(leaveHistory())loadHistory($("#docsHistoryDate",target).value).catch(e=>status(e.message,true))};
- $("#docsPrintSj",target).onclick=()=>printDocuments(currentDocs.filter(doc=>doc.jenis==="SJ"));
+ $("#docsPrintBundle",target).onclick=()=>printDocuments(currentDocs);
+  $("#docsPrintSj",target).onclick=()=>printDocuments(currentDocs.filter(doc=>doc.jenis==="SJ"));
  $("#docsPrintBast",target).onclick=()=>printDocuments(currentDocs.filter(doc=>doc.jenis==="BAST"));
  $("#docsPrintOrganoleptic",target).onclick=()=>printOrganolepticForms(getArchiveRecipients(),getArchiveRecipientMenus());
  const printSelectAll=$("#docsPrintSelectAll",target),printSelectionCount=$("#docsPrintSelectionCount",target),printSelectedButton=$("#docsPrintSelected",target);
@@ -469,12 +470,18 @@ async function loadHistory(date){
   const result=await api("docs/list?tanggal="+encodeURIComponent(chosen));
   if(request!==historyRequest||realizationMode||modal.hidden)return;
   if(!Array.isArray(result.documents))throw Error("Respons dokumen tidak valid.");
-  currentDistribution=result.distribution;currentDocs=result.documents;
+  currentDistribution=result.distribution;currentDocs=result.documents.slice();
+  for(const row of currentDistribution?.organoleptic_numbers||[]){
+   const source=currentDocs.find(doc=>doc.jenis==="SJ"&&String(doc.recipient_id)===String(row.recipient_id))||currentDocs.find(doc=>String(doc.recipient_id)===String(row.recipient_id));
+   if(source)currentDocs.push({...source,id:"ORG:"+String(row.recipient_id),jenis:"ORG",nomor_lengkap:row.nomor_lengkap,status:"dibuat"});
+  }
+  currentDocs.sort((a,b)=>Number(String(a.nomor_lengkap).split("/")[0])-Number(String(b.nomor_lengkap).split("/")[0]));
   const list=$("#docsList",target);list.innerHTML="";
   const dist=currentDistribution||{};
   $("#docsDistributionMeta",target).textContent=(dist.menu||"Menu belum diisi")+" · Waktu makan: "+(dist.waktu_makan||"siang")+" · "+(dist.nama_petugas||"Petugas belum diisi")+" · "+(dist.nama_pengemudi||"Pengemudi belum diisi")+" · "+(dist.no_kendaraan||"Kendaraan belum diisi");
   const archiveRecipients=getArchiveRecipients();
-  $("#docsPrintSj",target).disabled=!currentDocs.some(doc=>doc.jenis==="SJ");
+  $("#docsPrintBundle",target).disabled=!currentDocs.length;
+   $("#docsPrintSj",target).disabled=!currentDocs.some(doc=>doc.jenis==="SJ");
   $("#docsPrintBast",target).disabled=!currentDocs.some(doc=>doc.jenis==="BAST");
   $("#docsPrintOrganoleptic",target).disabled=!dist.id||!archiveRecipients.length;
   if(pendingOrganolepticPrint&&pendingOrganolepticPrint.tanggal===chosen&&dist.id){
@@ -482,6 +489,7 @@ async function loadHistory(date){
    if(selectedRecipients.length){
     const selectedButton=node("button","docs-btn primary","Cetak Uji Organoleptik · "+selectedRecipients.length+" penerima terpilih");
     selectedButton.type="button";selectedButton.onclick=()=>printOrganolepticForms(selectedRecipients,getArchiveRecipientMenus());
+     const packageButton=node("button","docs-btn primary","Cetak paket per tujuan (BAST · SJ · Organoleptik)");packageButton.type="button";packageButton.onclick=()=>printDocuments(currentDocs.filter(doc=>pendingOrganolepticPrint.recipientIds.includes(String(doc.recipient_id))));$("#docsPrintSelectedSlot",target).append(packageButton);
     $("#docsPrintSelectedSlot",target).append(selectedButton);
    }
   }
@@ -641,9 +649,9 @@ function renderDocumentGroup(group,selectedPrintIds,updatePrintSelection){
  info.append(title,node("p",null,(recipient.kelompok||"")+" · "+(recipient.jenjang||"")+" · "+Number(recipient.total_porsi||0).toLocaleString("id-ID")+" porsi"));
  head.append(info);card.append(head);
  const actions=node("div","docs-group-actions");
- const organoleptic=node("button","docs-btn","Cetak Uji Organoleptik");organoleptic.type="button";organoleptic.onclick=()=>printOrganolepticForms([recipient],getArchiveRecipientMenus(docs));actions.append(organoleptic);
- docs.sort((a,b)=>a.jenis.localeCompare(b.jenis)).forEach(doc=>{
-  const kind=doc.jenis==="SJ"?"Surat Jalan":"BAST";
+ if(!docs.some(doc=>doc.jenis==="ORG")){const organoleptic=node("button","docs-btn","Cetak Uji Organoleptik");organoleptic.type="button";organoleptic.onclick=()=>printOrganolepticForms([recipient],getArchiveRecipientMenus(docs));actions.append(organoleptic);}
+ docs.sort((a,b)=>["BAST","SJ","ORG"].indexOf(a.jenis)-["BAST","SJ","ORG"].indexOf(b.jenis)).forEach(doc=>{
+  const kind=doc.jenis==="SJ"?"Surat Jalan":doc.jenis==="ORG"?"Uji Organoleptik":"BAST";
   const pick=node("label","docs-print-doc-pick");const checkbox=node("input");checkbox.type="checkbox";checkbox.checked=selectedPrintIds.has(String(doc.id));checkbox.dataset.printDocId=String(doc.id);checkbox.setAttribute("aria-label","Pilih "+kind+" nomor "+doc.nomor_lengkap);checkbox.addEventListener("change",()=>{if(checkbox.checked)selectedPrintIds.add(String(doc.id));else selectedPrintIds.delete(String(doc.id));updatePrintSelection()});pick.append(checkbox,node("span",null,"Pilih untuk cetak"));actions.append(pick);
   const print=node("button","docs-btn", "Cetak "+kind);print.type="button";print.onclick=()=>printDocuments([doc]);actions.append(print);
   const stat=node("span","docs-status "+(doc.status||""),doc.status||"dibuat");actions.append(stat);
@@ -659,12 +667,16 @@ function renderDocumentGroup(group,selectedPrintIds,updatePrintSelection){
 const { buildPrintHtml } = window.AutoDocPrintRenderer;
 
 function printDocuments(documents){
- const docs=Array.isArray(documents)?documents:[];
+ const sourceDocs=Array.isArray(documents)?documents:[];
+ const groupedPrint=new Map();
+ for(const doc of sourceDocs){const key=String(doc.recipient_id||doc.snapshot_json?.penerima?.id||doc.id);if(!groupedPrint.has(key))groupedPrint.set(key,[]);groupedPrint.get(key).push(doc)}
+ const docs=Array.from(groupedPrint.values()).flatMap(group=>group.sort((a,b)=>["BAST","SJ","ORG"].indexOf(a.jenis)-["BAST","SJ","ORG"].indexOf(b.jenis)));
  if(!docs.length){status("Tidak ada dokumen untuk dicetak.",true);return}
  const htmls=docs.map(doc=>buildPrintHtml(doc,esc,LETTERHEAD_LOGO_URL));
  const first=htmls[0];
  const style=(first.match(/<style>([\s\S]*?)<\/style>/i)||[])[1]||"";
- const bodyParts=htmls.map(item=>{
+ const bodyParts=htmls.map((item,index)=>{
+  if(docs[index].jenis==="ORG")return "<div data-org-index='"+index+"'></div>";
   const match=item.match(/<body>([\s\S]*?)<\/body>/i);
   return match?match[1]:"";
  });
@@ -673,6 +685,17 @@ function printDocuments(documents){
  const win=window.open("","_blank");
  if(!win){status("Popup cetak diblokir. Izinkan popup untuk situs AutoDoc.",true);return}
  win.document.open();win.document.write(batchHtml);win.document.close();
+ const orgStyle=win.document.createElement("style");
+ const orgCss=window.AutoDocOrganolepticPrint.styles;
+ orgStyle.textContent=orgCss.slice(orgCss.indexOf(".sheet{"),orgCss.indexOf("body.preview-mode")).replace(/\.sheet(?![\w-])/g,".org-sheet")+
+ ".org-sheet{font-family:'Times New Roman',serif;font-size:10pt;line-height:1.35;color:#000;break-after:auto;page-break-after:auto}@media print{.org-sheet{margin:0;box-shadow:none;min-height:297mm}}";
+ win.document.head.append(orgStyle);
+ for(const placeholder of win.document.querySelectorAll("[data-org-index]")){
+  const doc=docs[Number(placeholder.dataset.orgIndex)],snapshot=doc.snapshot_json||{},dist=snapshot.distribusi||{};
+  const menu=(Array.isArray(dist.menu_items)?dist.menu_items:[]).map(item=>typeof item==="string"?item:item?.nama_komponen).filter(Boolean);
+  const sheet=organolepticSheet(win.document,{sppg:snapshot.sppg||{},logoUrl:LETTERHEAD_LOGO_URL,escapeHtml:esc,tanggalLabel:window.AutoDocPrintRenderer.formatDateParts(dist.tanggal||currentDistribution?.tanggal).display,nomor:doc.nomor_lengkap,menu:menu.length?menu:[dist.menu].filter(Boolean),ahliGizi:snapshot.sppg?.nama_ahli_gizi||""},snapshot.penerima||{});
+  sheet.classList.add("org-sheet");placeholder.replaceWith(sheet);
+ }
  const toolbar=win.document.createElement("div");
  toolbar.className="autodoc-print-toolbar";
  toolbar.style.cssText="position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:#173d2c;color:#fff;font:13px system-ui,sans-serif";
@@ -688,7 +711,7 @@ function printDocuments(documents){
  markButton.addEventListener("click",async()=>{
   markButton.disabled=true;markButton.textContent="Menyimpan…";
   try{
-   const results=await Promise.all(docs.map(doc=>api("docs/mark-printed",{document_id:doc.id})));
+   const results=await Promise.all(docs.filter(doc=>doc.jenis!=="ORG").map(doc=>api("docs/mark-printed",{document_id:doc.id})));
    if(results.every(result=>result.updated)){
     markButton.textContent="Status cetak dicatat";
     note.textContent="Konfirmasi cetak berhasil disimpan.";

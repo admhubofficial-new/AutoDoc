@@ -65,3 +65,5 @@ jobs:
             psql -v ON_ERROR_STOP=1 -f "$f"
           done
           psql -v ON_ERROR_STOP=1 -f tests/sql/organoleptic-assert.sql
+          psql -v ON_ERROR_STOP=1 -f docs/bundle-numbering-migration.pending.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/bundle-assert.sql

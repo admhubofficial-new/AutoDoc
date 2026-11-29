@@ -345,5 +345,7 @@ test("number settings require session, safe integer and mutation PIN",()=>{
  assert.match(body,/validSession\(request\)/);
  assert.match(body,/Number\.isSafeInteger/);
  assert.match(body,/verifyMutationPin\(request, body\.token, "ubah_nomor_dokumen"\)/);
- assert.match(body,/rpc<unknown>\("ubah_nomor_awal"/);
+ assert.match(body,/rpc<unknown>\("autodoc_set_bundle_number"/);
 });
+
+test("issue bundle includes requested organoleptic atomically",()=>{const body=functionBody("handleDocsCreate","handleDocsDays");assert.match(body,/include_organoleptic/);assert.match(body,/autodoc_issue_recipient_bundle/);});
