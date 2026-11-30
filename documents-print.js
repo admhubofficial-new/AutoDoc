@@ -10,7 +10,7 @@ function safe(escapeHtml,value){
 function formatNumber(value){
   if(value===null||value===undefined||value==="")return "";
   const number=Number(value);
-  return Number.isFinite(number)?number.toLocaleString("id-ID"):"";
+  return Number.isFinite(number)?String(number):"";
 }
 
 function formatDateParts(value){
@@ -95,7 +95,7 @@ function portionRows(items,escapeHtml){
 
 function portionTable(items,total,escapeHtml){
   return "<h3 class='section-label'>Rincian Porsi</h3>"+
-    "<table class='portion-table sj-portions'><colgroup><col style='width:7.2%'><col style='width:50%'><col style='width:28%'><col style='width:14.8%'></colgroup>"+
+    "<table class='portion-table sj-portions'><colgroup><col style='width:7.26%'><col style='width:45.01%'><col style='width:24.90%'><col style='width:22.83%'></colgroup>"+
     "<thead><tr><th>No.</th><th>Kelompok sasaran</th><th>Jenis porsi</th><th class='number-cell'>Jumlah</th></tr></thead>"+
     "<tbody>"+portionRows(items,escapeHtml)+"</tbody>"+
     "<tfoot><tr><th colspan='3' class='total-label'>Total</th><th class='number-cell'>"+formatNumber(total)+"</th></tr></tfoot></table>";
@@ -201,7 +201,7 @@ function buildBast(snapshot,doc,logoUrl,escapeHtml){
     "<p class='bast-opening'>Pada hari ini, "+safe(escapeHtml,date)+", bertempat di "+safe(escapeHtml,recipient.nama)+", kami yang bertanda tangan di bawah ini:</p>"+
     groups.map(group=>"<section class='party-section'><h3>"+group[0]+"</h3>"+partyFields(group[1],escapeHtml)+"</section>").join("")+
     "<p class='bast-transfer'>PIHAK PERTAMA telah menyerahkan dan PIHAK KEDUA telah menerima paket Makan Bergizi Gratis (MBG) untuk penerima manfaat dengan rincian sebagai berikut:</p>"+
-    "<table class='portion-table bast-portions'><colgroup><col style='width:6.2%'><col style='width:37.8%'><col style='width:18.7%'><col style='width:18.65%'><col style='width:18.65%'></colgroup>"+
+    "<table class='portion-table bast-portions'><colgroup><col style='width:6.22%'><col style='width:37.75%'><col style='width:18.68%'><col style='width:18.675%'><col style='width:18.675%'></colgroup>"+
     "<thead><tr><th>No.</th><th>Kelompok sasaran</th><th>Jenis porsi</th><th>Jumlah Sebelum</th><th>Jumlah Sesudah</th></tr></thead>"+
     "<tbody>"+rows.rows+"</tbody><tfoot><tr><th colspan='3' class='total-label'>TOTAL PORSI</th>"+
     "<th class='number-cell'>"+formatNumber(rows.totalBefore)+"</th><th class='number-cell'>"+(rows.totalAfter===""?"":formatNumber(rows.totalAfter))+"</th></tr></tfoot></table>"+
@@ -210,11 +210,11 @@ function buildBast(snapshot,doc,logoUrl,escapeHtml){
     bastSignatures(sppg,escapeHtml)+"</main>";
 }
 
-const letterheadStyles=`.letterhead{font-family:Arial,Helvetica,sans-serif;display:grid;grid-template-columns:24.65mm minmax(0,1fr) 19.4mm;align-items:center;min-height:27mm;padding:0 0 4mm;border-bottom:3px double #111}
+const letterheadStyles=`.letterhead{flex:none;font-family:Arial,Helvetica,sans-serif;display:grid;grid-template-columns:24.69mm minmax(0,1fr) 19.4mm;align-items:center;min-height:27mm;padding:0 0 4mm;border-bottom:3px double #111}
 .letterhead-logo{display:flex;align-items:center;justify-content:flex-start}
 .top-logo{display:block;width:20.6mm;height:20.4mm;object-fit:contain}
 .letterhead-copy{text-align:center;min-width:0}
-.letterhead-main{font-size:14pt;font-weight:700;line-height:1.15}
+.letterhead-main{font-size:13pt;font-weight:700;line-height:1.15}
 .letterhead-place{font-size:15pt;font-weight:700;line-height:1.2}
 .letterhead-address{margin-top:1mm;font-size:9pt;line-height:1.25}
 `;
@@ -227,12 +227,12 @@ body{background:#e8ebe9;color:#111;font-family:Arial,Helvetica,sans-serif;font-s
 ${letterheadStyles}
 .document-heading{text-align:center}
 .document-heading h1,.document-heading h2,.document-heading p{margin:0}
-.sj-heading{margin:7mm 0 4mm}
+.sj-heading{margin:4mm 0 2.82mm}
 .sj-heading h1{font-size:15pt;line-height:1.15;font-weight:700}
-.sj-heading h2{margin-top:1mm;font-size:10pt;line-height:1.2;text-decoration:underline;font-weight:700}
+.sj-heading h2{margin-top:.35mm;font-size:10pt;line-height:1.2;text-decoration:underline;font-weight:700}
 .document-number{margin-top:2mm!important;font-size:10pt}
 .document-number strong{font-weight:700}
-.bast-heading{margin:3mm 0 3mm}
+.bast-heading{margin:3mm 0 2.47mm}
 .bast-heading h1{font-size:13pt;line-height:1.2;font-weight:700}
 .bast-heading h2{margin-top:1mm;font-size:11pt;line-height:1.2;font-weight:700}
 .bast-heading .document-number{margin-top:2mm!important;font-size:10pt}
@@ -243,9 +243,9 @@ ${letterheadStyles}
 .meta-table th{font-weight:700;text-align:left;white-space:nowrap}
 .meta-table td{border-bottom:1px dotted #777;overflow-wrap:anywhere}
 .meta-table th{border-bottom:1px dotted #777}
-.section-label{margin:7mm 0 1.5mm;font-size:10pt;line-height:1.2;font-weight:700}
+.section-label{margin:5mm 0 1.41mm;font-size:10pt;line-height:1.2;font-weight:700}
 .portion-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:10pt;line-height:1.2;break-inside:avoid}
-.portion-table th,.portion-table td{border:1px solid #000;padding:1mm 1.5mm;vertical-align:middle}
+.portion-table th,.portion-table td{border:.5pt solid #000;padding:1mm 1.5mm;vertical-align:middle}
 .portion-table thead th,.portion-table tfoot th{background:#f0f0f0;font-weight:700}
 .portion-table thead th{text-align:left}
 .portion-table .center{text-align:center}
@@ -253,11 +253,11 @@ ${letterheadStyles}
 .portion-table .total-label{text-align:right}
 .sj-portions thead th:first-child{text-align:center}
 .sj-portions tfoot th{background:#f0f0f0}
-.signature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:9mm;text-align:center;break-inside:avoid}
+.signature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:7mm;text-align:center;break-inside:avoid}
 .signature-cell{display:flex;min-width:0;flex-direction:column;align-items:center;font-size:10pt;line-height:1.25}
 .signature-cell strong{display:block;font-size:10pt;font-weight:700}
-.signature-cell span{display:block;min-height:4mm}
-.signature-space{height:27mm;flex:none}
+.signature-cell span{display:block;min-height:4mm;font-size:9pt}
+.signature-space{height:22.93mm;flex:none}
 .signature-person{min-height:4mm;padding-top:1mm;font-size:10pt;overflow-wrap:anywhere}.signature-name{text-decoration:underline;font-weight:700}.signature-dots{font-size:10pt;white-space:nowrap}
 .bast-opening{margin:0 0 2mm;text-align:justify;font-size:10pt;line-height:1.25}
 .party-section{margin:0 0 1mm}
@@ -266,15 +266,16 @@ ${letterheadStyles}
 .party-fields td:last-child,.condition-table td:last-child{border-bottom:1px dotted #777;overflow-wrap:anywhere}
 .party-section+.party-section{margin-top:1mm}
 .bast-transfer{margin:3mm 0 2mm;text-align:justify;font-size:10pt;line-height:1.25}
-.bast-portions{margin:0}
+.bast-portions{margin:0;font-size:9.5pt}
 .bast-portions thead th{text-align:left}
 .bast-portions thead th:first-child{text-align:center}
 .bast-portions tfoot th{background:#f0f0f0}
 .condition-heading{margin:2.5mm 0 1mm}
 .condition-table td{padding:1mm 1.5mm}
+.condition-table tr:first-child td:last-child{white-space:pre-wrap}
 .bast-closing{margin:2.5mm 0 0;text-align:justify;font-size:10pt;line-height:1.25}
 .bast-signatures{margin-top:4mm}
-.bast-signatures .signature-space{height:25mm}
+.bast-signatures .signature-space{height:19.4mm}
 .signature-name{font-size:10pt;font-weight:700;text-decoration:underline;white-space:nowrap}
 @media print{
   body{background:#fff}

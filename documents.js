@@ -674,9 +674,7 @@ function printDocuments(documents){
  if(!win){status("Popup cetak diblokir. Izinkan popup untuk situs AutoDoc.",true);return}
  win.document.open();win.document.write(batchHtml);win.document.close();
  const orgStyle=win.document.createElement("style");
- const orgCss=window.AutoDocOrganolepticPrint.styles;
- orgStyle.textContent=orgCss.slice(orgCss.indexOf(".sheet{"),orgCss.indexOf("body.preview-mode")).replace(/\.sheet(?![\w-])/g,".org-sheet")+
- ".org-sheet{font-family:'Times New Roman',serif;font-size:10pt;line-height:1.35;color:#000;break-after:auto;page-break-after:auto}@media print{.org-sheet{margin:0;box-shadow:none;min-height:297mm}}";
+ orgStyle.textContent=window.AutoDocOrganolepticPrint.batchStyles;
  win.document.head.append(orgStyle);
  for(const placeholder of win.document.querySelectorAll("[data-org-index]")){
   const doc=docs[Number(placeholder.dataset.orgIndex)],snapshot=doc.snapshot_json||{},dist=snapshot.distribusi||{};

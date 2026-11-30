@@ -415,3 +415,22 @@ test("Word template keeps document wording and dynamic snapshot values", () => {
 });
 
 test("issued organoleptic enters archive and combined print is grouped BAST, SJ, ORG",()=>{assert.match(source,/include_organoleptic:includeOrganoleptic/);assert.match(source,/currentDistribution\?\.organoleptic_numbers/);assert.match(source,/\["BAST","SJ","ORG"\]/);assert.match(source,/data-org-index/);assert.match(source,/docsPrintBundle/);});
+
+
+test("reference Word typography, column proportions and numeric formatting remain aligned", () => {
+  assert.ok(printRendererSource.includes("width:45.01%"));
+  assert.ok(printRendererSource.includes("width:22.83%"));
+  assert.ok(printRendererSource.includes(".bast-portions{margin:0;font-size:9.5pt}"));
+  assert.ok(printRendererSource.includes("height:22.93mm"));
+  assert.ok(printRendererSource.includes("height:19.4mm"));
+  assert.ok(organolepticSource.includes("height:60mm;min-height:60mm"));
+  assert.ok(organolepticSource.includes("width:85mm"));
+  assert.ok(organolepticSource.includes("height:17.64mm"));
+  assert.ok(organolepticSource.includes("get batchStyles()"));
+  assert.ok(source.includes("window.AutoDocOrganolepticPrint.batchStyles"));
+  const scope = { window: {} as { AutoDocPrintRenderer?: { buildPrintHtml: (document: object, escape: (value: unknown) => string, logo: string) => string } } };
+  runInNewContext(printRendererSource, scope);
+  const html=scope.window.AutoDocPrintRenderer!.buildPrintHtml({jenis:"SJ",snapshot_json:{rincian_porsi:[{jumlah:1356}]}},String,"");
+  assert.match(html,/>1356<\/td>/);
+  assert.doesNotMatch(html,/>1\.356<\/td>/);
+});

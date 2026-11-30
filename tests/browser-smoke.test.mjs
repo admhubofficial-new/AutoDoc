@@ -874,3 +874,36 @@ test("compact document settings remove numbered headings and fit mobile fields",
 test("all preview shows selected document kinds in recipient bundle order with shared number estimates",async()=>{const app=await openApp({recipientCount:2});try{const page=app.page;await page.locator("#docsCreateForm").waitFor();await page.waitForFunction(()=>document.querySelectorAll("input[name=recipient]:checked").length===2);await page.locator("#docsPreviewKind").selectOption("ALL");await page.waitForFunction(()=>document.querySelectorAll("#docsPreviewPages .docs-document-sheet").length===6&&document.querySelector("#docsPreviewPages").getAttribute("aria-busy")==="false");const order=await page.locator("#docsPreviewPages .docs-document-sheet").evaluateAll(nodes=>nodes.map(n=>[n.dataset.recipientId,n.dataset.kind]));assert.deepEqual(order.map(x=>x[1]),["BAST","SJ","ORGANOLEPTIC","BAST","SJ","ORGANOLEPTIC"]);assert.equal(order[0][0],order[2][0]);assert.equal(order[3][0],order[5][0]);assert.notEqual(order[0][0],order[3][0]);assert.match(await page.locator("#docsPreviewPageCount").textContent(),/dari 6/);await page.locator("#docsZoom").press("Home");assert.equal(await page.locator("#docsZoom").inputValue(),"25");await page.locator("#docsIncludeOrganoleptic").uncheck();await page.waitForFunction(()=>document.querySelectorAll("#docsPreviewPages .docs-document-sheet").length===4);await page.locator("#docsPreviewKind").selectOption("SJ");await page.waitForFunction(()=>document.querySelectorAll("#docsPreviewPages .docs-document-sheet").length===2);assert.deepEqual(await page.locator("#docsPreviewPages .docs-document-sheet").evaluateAll(nodes=>nodes.map(n=>n.dataset.kind)),["SJ","SJ"]);assert.equal(app.writes.some(w=>w.route==="docs/create"),false);assert.deepEqual(app.errors,[])}finally{await app.context.close()}});
 
 test("preview toolbar uses compact labels in requested order",async()=>{const app=await openApp();try{const page=app.page;await page.locator('#docsCreateForm').waitFor();assert.deepEqual(await page.locator('#docsPreviewKind option').allTextContents(),['All','BAST','SJ','Form']);assert.equal(await page.locator('#docsPreviewKind').inputValue(),'SJ');assert.equal(await page.locator('#docsPreviewKind').isVisible(),true);assert.equal(await page.locator('.docs-preview-kinds').count(),0);assert.deepEqual(app.errors,[])}finally{await app.context.close()}});
+
+
+test("reference document layouts fit one A4 page and keep the organoleptic letterhead", async () => {
+  const page=await browser.newPage();
+  try {
+    await page.goto(origin);
+    await page.setContent("<!doctype html><html><head></head><body></body></html>");
+    await page.addScriptTag({url:origin+"documents-print.js"});
+    await page.addScriptTag({url:origin+"organoleptic-print.js"});
+    const snapshots=await page.evaluate(()=>{
+      const print=window.AutoDocPrintRenderer, org=window.AutoDocOrganolepticPrint;
+      const escape=value=>String(value??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+      const logo="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='20' cy='20' r='19'/%3E%3C/svg%3E";
+      const sppg={nama_sppg:"SPPG Darmaraja",alamat:"Jalan Kaum Tengah Desa Darmaraja Kecamatan Darmaraja Kabupaten Sumedang",nama_kepala_sppg:"Saepul Abdullah Nasir, S.Ap.",nama_ahli_gizi:"Putri Baitissa'diyah, S.Gz"};
+      const penerima={nama:"POSYANDU KENANGA 1-6",kelompok:"Posyandu",jenjang:"Posyandu",alamat:"Desa Darmaraja"};
+      const menu=["Nasi Putih","Ayam Bawang Putih","Perkedel Tahu","Tumis Pakcoy Wortel","Kelengkeng"];
+      const snapshot_json={sppg,penerima,distribusi:{tanggal:"2026-11-27",nama_pengemudi:"Budi Supriadi / Elzar Rifandanu",no_kendaraan:"Z 8734 HS / Z 8952 AI",menu:menu.join(", ")},rincian_porsi:[{kelompok_sasaran:"Balita",jenis_porsi:"Porsi Kecil",jumlah:168},{kelompok_sasaran:"Ibu Hamil, Ibu Menyusui, Putus Sekolah & Kader",jenis_porsi:"Porsi Besar",jumlah:69}]};
+      const result=["BAST","SJ"].map(jenis=>print.buildPrintHtml({jenis,nomor_lengkap:"1425/"+jenis+"/SPPG-DMJ/XI/2026",snapshot_json},escape,logo));
+      for(const items of [menu,[...menu,"Sayur Bayam","Susu UHT","Tempe Orek"]]){
+        const sheet=org.organolepticSheet(document,{sppg,logoUrl:logo,escapeHtml:escape,tanggalLabel:"Jumat, 27 November 2026",nomor:"1425/ORG/SPPG-DMJ/XI/2026",ahliGizi:sppg.nama_ahli_gizi,menu:items},penerima);
+        result.push("<!doctype html><html><head><style>"+org.styles+"</style></head><body>"+sheet.outerHTML+"</body></html>");
+      }
+      return result;
+    });
+    for(const html of snapshots){
+      await page.setContent(html);
+      await page.emulateMedia({media:"print"});
+      assert.equal(await page.locator(".letterhead").count(),1);
+      const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
+      assert.equal((pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length,1,"each document must print on one A4 page");
+    }
+  } finally { await page.close(); }
+});
