@@ -13,33 +13,33 @@ body{background:#e8ebe9;color:#000;font-family:"Times New Roman","Liberation Ser
 .sheet{display:flex;width:210mm;height:297mm;min-height:297mm;margin:18px auto;padding:15mm 20mm;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.18);flex-direction:column;break-after:page;page-break-after:always}
 .sheet:last-of-type{break-after:auto;page-break-after:auto}
 .sheet-title{margin:4mm 0 0;text-align:center;font-size:13pt;line-height:1.2;font-weight:700}
-.sheet-number{margin:1.5mm 0 8mm;text-align:center;font-size:11pt;line-height:1.2}
+.sheet-number{margin:1.06mm 0 5.29mm;text-align:center;font-size:11pt;line-height:1.2}
 .sheet-number strong{font-weight:700}
-.info{display:grid;grid-template-columns:34mm 4mm minmax(0,1fr);row-gap:1mm;margin:0 0 0;font-size:12pt;line-height:1.35}
+.info{display:grid;grid-template-columns:33.51mm 5.29mm minmax(0,1fr);row-gap:1mm;margin:0;font-size:11pt;line-height:1.35}
 .info .lbl{white-space:nowrap}
 .info .sep{text-align:center}
 .info .val{font-weight:400;overflow-wrap:anywhere}
 .caption{margin:5mm 0 1.5mm;text-align:center;font-size:10pt;line-height:1.25;font-weight:700}
-table.grid{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10.5pt;line-height:1.2}
-table.grid col.menu{width:25.3%}
-table.grid col.aspect{width:7.47%}
-table.grid th,table.grid td{height:auto;border:1px solid #000;padding:1.5mm .8mm;text-align:center;vertical-align:middle}
+table.grid{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10pt;line-height:1.2}
+table.grid col.menu{width:24.91%}
+table.grid col.aspect{width:7.509%}
+table.grid th,table.grid td{height:auto;border:.5pt solid #000;padding:1.5mm .8mm;text-align:center;vertical-align:middle}
 table.grid thead th{font-weight:700}
-table.grid thead tr:first-child th{font-size:10.5pt}
-table.grid thead tr+tr th{font-size:10.5pt;padding:1.3mm .5mm}
-table.grid tbody tr{height:10mm}
-table.grid tbody th{padding:1.5mm 2mm;text-align:left;font-size:10.5pt;font-weight:400}
-table.grid tbody td{height:10mm}
+table.grid thead tr:first-child th{font-size:10pt}
+table.grid thead tr+tr th{font-size:10pt;padding:1.3mm .5mm}
+table.grid tbody tr{height:9.88mm}
+table.grid tbody th{padding:1.5mm 2mm;text-align:left;font-size:10pt;font-weight:400}
+table.grid tbody td{height:9.88mm}
 .note{margin:3mm 0 0;font-size:10pt;line-height:1.3}
 .note p{margin:0}
 .note .row{display:grid;grid-template-columns:12mm minmax(0,1fr)}
-.followup{height:40mm;min-height:40mm;margin-top:3mm;padding:2.5mm 3mm;border:1px solid #000;font-size:12pt;font-weight:700;flex:none}
-.signs{display:flex;justify-content:space-between;gap:18mm;margin-top:8mm;font-size:11.5pt;line-height:1.25}
-.sign{display:flex;width:72mm;min-width:0;flex-direction:column;text-align:center}
+.followup{height:60mm;min-height:60mm;margin-top:2.47mm;padding:2.5mm 3mm;border:.5pt solid #000;font-size:11pt;font-weight:700;flex:none}
+.signs{display:flex;justify-content:space-between;gap:0;margin-top:5mm;font-size:11pt;line-height:1.25}
+.sign{display:flex;width:85mm;min-width:0;flex-direction:column;text-align:center}
 .sign-heading{height:10mm;display:flex;flex-direction:column;justify-content:flex-start}
-.sign .space{height:22mm;flex:none}
+.sign .space{height:17.64mm;flex:none}
 .sign .sign-line{width:82%;height:1px;flex:none;margin:0 auto;border-bottom:1px solid #000}
-.sign-person{height:5mm;flex:none;padding-top:0;font-size:10.5pt;white-space:nowrap}
+.sign-person{height:5mm;flex:none;padding-top:0;font-size:11pt;white-space:nowrap}
 .sign-person.named{text-decoration:underline}
 .sheet[data-menu-count="6"] table.grid tbody tr,
 .sheet[data-menu-count="7"] table.grid tbody tr,
@@ -47,12 +47,13 @@ table.grid tbody td{height:10mm}
 .sheet[data-menu-count="6"] table.grid tbody td,
 .sheet[data-menu-count="7"] table.grid tbody td,
 .sheet[data-menu-count="8"] table.grid tbody td{height:7.5mm}
+.sheet[data-menu-count="7"] .followup,.sheet[data-menu-count="8"] .followup{height:48mm;min-height:48mm}
 body.preview-mode{background:#fff}
 body.preview-mode .sheet{margin:0;box-shadow:none}
 @media print{
   body{background:#fff}
   .print-toolbar{display:none}
-  .sheet{margin:0;box-shadow:none}
+  .sheet{margin:0;box-shadow:none;height:auto;min-height:0}
 }
 `;
 
@@ -131,7 +132,9 @@ function organolepticSheet(doc,data,recipient){
  const header=doc.createRange().createContextualFragment(window.AutoDocPrintRenderer.letterhead(data.sppg||{},data.logoUrl,data.escapeHtml));
  sheet.append(header);
  sheet.append(organolepticElement(doc,"h1","sheet-title","FORMULIR UJI ORGANOLEPTIK"));
- sheet.append(organolepticElement(doc,"p","sheet-number","Nomor: "+(data.nomor||"..............................")));
+ const number=organolepticElement(doc,"p","sheet-number");
+ number.append(doc.createTextNode("Nomor: "),organolepticElement(doc,"strong","",data.nomor||".............................."));
+ sheet.append(number);
 
  const info=organolepticElement(doc,"div","info");
  organolepticInfoRow(doc,info,recipient.kelompok==="Posyandu"?"Nama Posyandu":"Nama Sekolah",organolepticElement(doc,"span","val",recipient.kelompok==="Posyandu"?String(recipient.nama||"").replace(/^POSYANDU\s+/i,""):recipient.nama||""));
@@ -169,6 +172,8 @@ function organolepticSheet(doc,data,recipient){
 
 window.AutoDocOrganolepticPrint=Object.freeze({
  get styles(){return STYLES+window.AutoDocPrintRenderer.letterheadStyles},
+ get batchStyles(){return STYLES.slice(STYLES.indexOf(".sheet{"),STYLES.indexOf("body.preview-mode")).replace(/\.sheet(?![\w-])/g,".org-sheet")+
+  ".org-sheet{font-family:'Times New Roman',serif;font-size:10pt;line-height:1.35;color:#000;break-after:auto;page-break-after:auto}@media print{.org-sheet{margin:0;box-shadow:none;height:auto;min-height:0}}";},
  organolepticElement,
  organolepticSheet
 });
